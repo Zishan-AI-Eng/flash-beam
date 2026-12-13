@@ -169,12 +169,13 @@ class WebSocketHub {
   }
 
   Future<void> dispose() async {
-    for (final peer in _peers.values) {
+    final peers = _peers.values.toList();
+    _peers.clear();
+    for (final peer in peers) {
       try {
         await peer.socket.close();
       } catch (_) {}
     }
-    _peers.clear();
     await _peersController.close();
     await _clipboardController.close();
     await _offerResponseController.close();

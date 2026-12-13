@@ -40,14 +40,14 @@
 - [x] Add loopback WebSocket clipboard sync, PC → Mobile pull, and `Range` resume tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 4 — Adaptive Material 3 UI & Live Telemetry
-- [ ] Implement Material 3 Dark (default) & Light themes with tabular numeric typography
-- [ ] Implement Riverpod controllers (`FlashBeamController`, `HistoryRepository`) coordinating server/client/queue/clipboard
-- [ ] Build Windows 2-pane dashboard (Server status, Hotspot IP:Port, Drop zone, Live transfers, QR & PIN, Quick clipboard, Approval prompt)
-- [ ] Build Android mobile dashboard (Connection card, Discovered PCs, Send Files/Media/Folder CTAs, Incoming offer banner)
-- [ ] Build reusable `TransferTaskCard` (MB/s, avg MB/s, ETA, pause/resume/cancel) & `FiveGhzAdvisoryBanner`
-- [ ] Build Pairing & QR Scanner screens (`qr_flutter` on PC, `mobile_scanner` on Android + manual fallback)
-- [ ] Build 2-way Clipboard Sync, History (Open File / Open Folder), and Settings screens
-- [ ] Add widget tests; pass `flutter analyze` & `flutter test`; commit & push
+- [x] Implement Material 3 Dark (default) & Light themes with tabular numeric typography
+- [x] Implement Riverpod controllers (`FlashBeamController`, `HistoryRepository`) coordinating server/client/queue/clipboard
+- [x] Build Windows 2-pane dashboard (Server status, Hotspot IP:Port, Drop zone, Live transfers, QR & PIN, Quick clipboard, Approval prompt)
+- [x] Build Android mobile dashboard (Connection card, Discovered PCs, Send Files/Media/Folder CTAs, Incoming offer banner)
+- [x] Build reusable `TransferTaskCard` (MB/s, avg MB/s, ETA, pause/resume/cancel) & `FiveGhzAdvisoryBanner`
+- [x] Build Pairing & QR Scanner screens (`qr_flutter` on PC, `mobile_scanner` on Android + manual fallback)
+- [x] Build 2-way Clipboard Sync, History (Open File / Open Folder), and Settings screens
+- [x] Add widget tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 5 — Native OS Polish (Windows & Android)
 - [ ] Integrate Windows Drag & Drop (`desktop_drop`) for files and recursive folders
