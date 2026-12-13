@@ -1,4 +1,4 @@
-/// Compact QR pairing payload (`ip|port|pin|deviceId`) with optional URI support.
+/// Compact QR pairing payload (`ip|port|pin|deviceId`) with optional name and TLS fingerprint.
 class QrPairingPayload {
   const QrPairingPayload({
     required this.ip,
@@ -6,6 +6,8 @@ class QrPairingPayload {
     required this.pin,
     required this.deviceId,
     this.deviceName,
+    this.useTls = false,
+    this.tlsFingerprint,
   });
 
   final String ip;
@@ -13,16 +15,23 @@ class QrPairingPayload {
   final String pin;
   final String deviceId;
   final String? deviceName;
+  final bool useTls;
+  final String? tlsFingerprint;
 
-  /// Encodes in compact pipe format: `ip|port|pin|deviceId` (or with `|name`).
+  /// Encodes in compact pipe format: `ip|port|pin|deviceId[|name][|tls|fp]`.
   String encode() {
-    if (deviceName != null && deviceName!.isNotEmpty) {
-      return '$ip|$port|$pin|$deviceId|${Uri.encodeComponent(deviceName!)}';
+    final encodedName =
+        deviceName != null && deviceName!.isNotEmpty ? Uri.encodeComponent(deviceName!) : '';
+    if (useTls && tlsFingerprint != null && tlsFingerprint!.isNotEmpty) {
+      return '$ip|$port|$pin|$deviceId|$encodedName|1|$tlsFingerprint';
+    }
+    if (encodedName.isNotEmpty) {
+      return '$ip|$port|$pin|$deviceId|$encodedName';
     }
     return '$ip|$port|$pin|$deviceId';
   }
 
-  /// Parses either `ip|port|pin|deviceId[|name]` or `flashbeam://pair?ip=...`.
+  /// Parses either `ip|port|pin|deviceId[|name][|1|fp]` or `flashbeam://pair?ip=...`.
   static QrPairingPayload? tryParse(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return null;
@@ -35,7 +44,14 @@ class QrPairingPayload {
       final pin = uri.queryParameters['pin']?.trim() ?? '';
       final deviceId = uri.queryParameters['deviceId']?.trim() ?? '';
       final name = uri.queryParameters['name']?.trim();
-      if (ip.isEmpty || port == null || port <= 0 || pin.isEmpty || deviceId.isEmpty) {
+      final tls = uri.queryParameters['tls'] == '1' ||
+          uri.queryParameters['tls'] == 'true';
+      final fp = uri.queryParameters['fp']?.trim();
+      if (ip.isEmpty ||
+          port == null ||
+          port <= 0 ||
+          pin.isEmpty ||
+          deviceId.isEmpty) {
         return null;
       }
       return QrPairingPayload(
@@ -44,6 +60,8 @@ class QrPairingPayload {
         pin: pin,
         deviceId: deviceId,
         deviceName: name,
+        useTls: tls,
+        tlsFingerprint: (fp != null && fp.isNotEmpty) ? fp : null,
       );
     }
 
@@ -64,12 +82,18 @@ class QrPairingPayload {
         decodedName = parts[4].trim();
       }
     }
+    final useTls = parts.length >= 6 && parts[5].trim() == '1';
+    final fp = (parts.length >= 7 && parts[6].trim().isNotEmpty)
+        ? parts[6].trim()
+        : null;
     return QrPairingPayload(
       ip: ip,
       port: port,
       pin: pin,
       deviceId: deviceId,
       deviceName: decodedName,
+      useTls: useTls,
+      tlsFingerprint: fp,
     );
   }
 }

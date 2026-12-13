@@ -22,6 +22,7 @@ import '../core/models/ws_message.dart';
 import '../core/network/flashbeam_client.dart';
 import '../core/network/flashbeam_server.dart';
 import '../core/network/outgoing_file_registry.dart';
+import '../core/network/tls_certificate_service.dart';
 import '../core/network/ws_client.dart';
 import '../core/network/ws_hub.dart';
 import '../core/platform/clipboard_watcher.dart';
@@ -72,6 +73,7 @@ class FlashBeamState {
     this.clipboardEntries = const [],
     this.history = const [],
     this.pendingSharedFiles = const [],
+    this.tlsFingerprint,
     this.fiveGhzBannerDismissed = false,
     this.statusNotice,
   });
@@ -96,6 +98,7 @@ class FlashBeamState {
   final List<ClipboardEntry> clipboardEntries;
   final List<TransferHistoryEntry> history;
   final List<String> pendingSharedFiles;
+  final String? tlsFingerprint;
   final bool fiveGhzBannerDismissed;
   final String? statusNotice;
 
@@ -113,6 +116,8 @@ class FlashBeamState {
         pin: pairingPin,
         deviceId: settings.deviceId,
         deviceName: settings.deviceName,
+        useTls: settings.useTls,
+        tlsFingerprint: tlsFingerprint,
       ).encode();
 
   FlashBeamState copyWith({
@@ -137,6 +142,8 @@ class FlashBeamState {
     List<ClipboardEntry>? clipboardEntries,
     List<TransferHistoryEntry>? history,
     List<String>? pendingSharedFiles,
+    String? tlsFingerprint,
+    bool clearTlsFingerprint = false,
     bool? fiveGhzBannerDismissed,
     String? statusNotice,
     bool clearStatusNotice = false,
@@ -162,6 +169,8 @@ class FlashBeamState {
       clipboardEntries: clipboardEntries ?? this.clipboardEntries,
       history: history ?? this.history,
       pendingSharedFiles: pendingSharedFiles ?? this.pendingSharedFiles,
+      tlsFingerprint:
+          clearTlsFingerprint ? null : (tlsFingerprint ?? this.tlsFingerprint),
       fiveGhzBannerDismissed:
           fiveGhzBannerDismissed ?? this.fiveGhzBannerDismissed,
       statusNotice:
@@ -315,6 +324,13 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
       }
     });
 
+    TlsIdentity? tlsIdentity;
+    if (settings.useTls) {
+      tlsIdentity = await TlsCertificateService.loadOrGenerate(
+        ref.read(sharedPreferencesProvider),
+      );
+    }
+
     _server = FlashBeamServer(
       deviceId: settings.deviceId,
       deviceName: settings.deviceName,
@@ -322,6 +338,9 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
       port: settings.serverPort,
       verifySha256: settings.verifySha256,
       webShareEnabled: settings.webShareEnabled,
+      useTls: settings.useTls,
+      securityContext: tlsIdentity?.toSecurityContext(),
+      tlsFingerprint: tlsIdentity?.sha256Fingerprint,
       tokenValidator: _pairingManager.validateToken,
       pairHandler: (body) => _pairingManager.handleIncomingPair(
         body,
@@ -368,6 +387,8 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
         deviceName: settings.deviceName,
         httpPort: bound,
         preferredAdapterIp: settings.preferredAdapterIp,
+        useTls: settings.useTls,
+        tlsFingerprint: tlsIdentity?.sha256Fingerprint,
       );
       await _broadcaster!.start();
       if (!_disposed) {
@@ -376,6 +397,8 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
           serverPaused: false,
           boundPort: bound,
           activeIp: _broadcaster!.primaryIp ?? state.activeIp,
+          tlsFingerprint: tlsIdentity?.sha256Fingerprint,
+          clearTlsFingerprint: !settings.useTls,
         );
       }
     } catch (e) {
@@ -517,14 +540,35 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
     required String ip,
     required int port,
     String? pin,
+    bool useTls = false,
+    String? tlsFingerprint,
   }) async {
-    final info = await _client.ping(host: ip.trim(), port: port);
+    var effectiveTls = useTls;
+    var effectiveFp = tlsFingerprint;
+    var info = await _client.ping(
+      host: ip.trim(),
+      port: port,
+      useTls: effectiveTls,
+      tlsFingerprint: effectiveFp,
+    );
+    if (info == null && !effectiveTls) {
+      // Fallback: if PC enabled LAN TLS and user typed IP manually without QR,
+      // check TLS ping if no fingerprint pinning was provided? Wait: no unpinned fallback;
+      // require QR/discovery when TLS is enabled!
+      state = state.copyWith(
+        statusNotice: 'Could not reach PC at $ip:$port. Check hotspot & Windows Firewall.',
+      );
+      return false;
+    }
     if (info == null) {
       state = state.copyWith(
         statusNotice: 'Could not reach PC at $ip:$port. Check hotspot & Windows Firewall.',
       );
       return false;
     }
+
+    effectiveTls = info.useTls;
+    effectiveFp = info.tlsFingerprint ?? effectiveFp;
 
     final existingToken = _pairingManager.tokenForHost(info.deviceId);
     if (existingToken != null && (pin == null || pin.isEmpty)) {
@@ -539,6 +583,8 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
       deviceName: state.settings.deviceName,
       platform: Platform.operatingSystem,
       pin: pin,
+      useTls: effectiveTls,
+      tlsFingerprint: effectiveFp,
     );
     if (token == null) {
       state = state.copyWith(
@@ -558,7 +604,13 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
       state = state.copyWith(statusNotice: 'Invalid FlashBeam QR code.');
       return false;
     }
-    return pairAndConnect(ip: parsed.ip, port: parsed.port, pin: parsed.pin);
+    return pairAndConnect(
+      ip: parsed.ip,
+      port: parsed.port,
+      pin: parsed.pin,
+      useTls: parsed.useTls,
+      tlsFingerprint: parsed.tlsFingerprint,
+    );
   }
 
   Future<void> connectToHost(
@@ -579,6 +631,8 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
       host: host.ip,
       port: host.port,
       token: existingToken,
+      useTls: host.useTls,
+      tlsFingerprint: host.tlsFingerprint,
     );
     if (state.pendingSharedFiles.isNotEmpty) {
       final queued = List<String>.from(state.pendingSharedFiles);
@@ -639,6 +693,8 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
         token: token,
         peerDeviceName: host.deviceName,
         verifySha256: state.settings.verifySha256,
+        useTls: host.useTls,
+        tlsFingerprint: host.tlsFingerprint,
       );
     }
     return scanned.length;
@@ -684,6 +740,8 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
         relativePath: file.relativePath,
         token: token,
         peerDeviceName: host.deviceName,
+        useTls: host.useTls,
+        tlsFingerprint: host.tlsFingerprint,
       );
     }
   }
@@ -756,6 +814,7 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
   }
 
   Future<void> updateSettings(AppSettings updated) async {
+    final tlsToggled = updated.useTls != state.settings.useTls;
     await _settingsRepo.save(updated);
     _queueManager.setMaxConcurrency(updated.maxConcurrency);
     _server?.saveDirectory = updated.saveDirectory;
@@ -765,7 +824,14 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
     await _clipboardWatcher.setEnabled(updated.autoSyncClipboard);
     state = state.copyWith(settings: updated);
     if (state.isWindowsServerMode) {
-      await refreshAdapters();
+      if (tlsToggled) {
+        await _broadcaster?.stop();
+        await _server?.dispose();
+        _server = null;
+        await _startDesktopAnchor(updated);
+      } else {
+        await refreshAdapters();
+      }
     }
   }
 

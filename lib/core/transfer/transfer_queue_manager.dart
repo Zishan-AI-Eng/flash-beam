@@ -76,6 +76,8 @@ class TransferQueueManager {
     String? token,
     String? peerDeviceName,
     bool verifySha256 = false,
+    bool useTls = false,
+    String? tlsFingerprint,
   }) {
     final transferId = const Uuid().v4();
     final initialTask = TransferTask(
@@ -101,6 +103,8 @@ class TransferQueueManager {
         token: token,
         peerDeviceName: peerDeviceName,
         verifySha256: verifySha256,
+        useTls: useTls,
+        tlsFingerprint: tlsFingerprint,
         cancellationToken: cancelToken,
         onProgress: onProgress,
       ),
@@ -122,6 +126,8 @@ class TransferQueueManager {
     String relativePath = '',
     String? token,
     String? peerDeviceName,
+    bool useTls = false,
+    String? tlsFingerprint,
   }) {
     final transferId = 'dl_$fileId';
     final initialTask = TransferTask(
@@ -149,6 +155,8 @@ class TransferQueueManager {
         token: token,
         peerDeviceName: peerDeviceName,
         transferId: transferId,
+        useTls: useTls,
+        tlsFingerprint: tlsFingerprint,
         cancellationToken: cancelToken,
         onProgress: onProgress,
       ),

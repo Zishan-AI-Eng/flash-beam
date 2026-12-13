@@ -64,3 +64,14 @@
 - [x] Verify Windows release build workflow & add `.github/workflows/ci.yml` for Windows + Android release builds
 - [x] Write comprehensive `README.md` (5 GHz hotspot guide, Windows Public Firewall setup, Share sheet usage, build instructions)
 - [x] Final commit & push to GitHub
+
+## Phase 7 (v1.1) — Power Features & Polish
+- [x] Custom FlashBeam app & system tray icons (Windows `.ico` + Android adaptive/launcher PNGs)
+- [x] Windows Launch on Startup (`--minimized` to tray) & native completion toast notifications
+- [x] Overall Batch Progress header (combined progress bar, combined MB/s, batch ETA)
+- [x] Browser Guest Web Share mode (`GET /`, `/api/v1/offers`, `/api/v1/clipboard`, PIN-protected HTML5 uploader/downloader + Browser QR toggle)
+- [x] Optional Auto-Sync Clipboard Watcher with echo-loop suppression
+- [x] Network-drop Auto-Resume in `TransferQueueManager` (exponential backoff + WS reconnect trigger)
+- [x] USB Cable Direct Mode (USB Tethering RNDIS auto-priority + Windows ADB reverse helper + Android 1-tap USB button)
+- [x] Android Recent Photos & Videos quick-send strip (`MediaStore` thumbnails + zero-RAM URI streaming)
+- [x] Optional Pinned Self-Signed LAN TLS (`HTTPS` / `WSS` with SHA-256 certificate pinning)

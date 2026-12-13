@@ -135,6 +135,18 @@ class SettingsScreen extends ConsumerWidget {
                     settings.copyWith(webShareEnabled: v),
                   ),
                 ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.lock_rounded),
+                  title: const Text('Encrypt LAN Traffic (HTTPS / WSS)'),
+                  subtitle: const Text(
+                    'Uses a pinned self-signed TLS certificate for shared/office Wi-Fi security (re-scan QR when toggled)',
+                  ),
+                  value: settings.useTls,
+                  onChanged: (v) => notifier.updateSettings(
+                    settings.copyWith(useTls: v),
+                  ),
+                ),
               ],
             ],
           ),

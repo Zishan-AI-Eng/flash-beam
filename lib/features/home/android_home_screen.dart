@@ -8,6 +8,7 @@ import '../../core/models/transfer_models.dart';
 import '../../core/network/ws_client.dart';
 import '../pairing/qr_scanner_screen.dart';
 import '../receive/incoming_offer_sheet.dart';
+import '../send/recent_media_strip.dart';
 import '../send/transfer_widgets.dart';
 
 /// Thumb-friendly Android mobile dashboard optimized for 1-tap hotspot sending.
@@ -190,6 +191,10 @@ class AndroidHomeScreen extends ConsumerWidget {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(46),
           ),
+        ),
+        RecentMediaStrip(
+          isConnected: host != null,
+          onSendFilePaths: (paths) => notifier.sendPathsToPc(paths),
         ),
         const SizedBox(height: 18),
         Row(

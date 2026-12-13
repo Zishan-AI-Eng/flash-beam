@@ -8,34 +8,72 @@ import '../transfer/byte_counting_transformer.dart';
 import '../transfer/isolate_workers.dart';
 import '../transfer/path_sanitizer.dart';
 import '../transfer/speed_meter.dart';
+import 'tls_certificate_service.dart';
 
 typedef ProgressCallback = void Function(TransferTask task);
 
-/// Pure `dart:io` streaming HTTP client optimized for maximum LAN hotspot throughput.
+/// Pure `dart:io` streaming HTTP/HTTPS client optimized for maximum LAN hotspot throughput.
 class FlashBeamClient {
-  FlashBeamClient({int maxConnectionsPerHost = 6}) {
-    _httpClient = HttpClient()
-      ..autoUncompress = false
-      ..maxConnectionsPerHost = maxConnectionsPerHost
-      ..idleTimeout = const Duration(seconds: 30)
-      ..connectionTimeout = const Duration(seconds: 6);
+  FlashBeamClient({this.maxConnectionsPerHost = 6}) {
+    _plainClient = _newHttpClient(expectedFingerprint: null);
   }
 
-  late final HttpClient _httpClient;
+  final int maxConnectionsPerHost;
+  late final HttpClient _plainClient;
+  final Map<String, HttpClient> _pinnedClients = {};
+
+  HttpClient _newHttpClient({required String? expectedFingerprint}) {
+    return TlsCertificateService.createPinnedHttpClient(
+      expectedFingerprint: expectedFingerprint,
+      maxConnectionsPerHost: maxConnectionsPerHost,
+    );
+  }
+
+  HttpClient _clientFor({required bool useTls, String? expectedFingerprint}) {
+    if (!useTls || expectedFingerprint == null || expectedFingerprint.isEmpty) {
+      return _plainClient;
+    }
+    return _pinnedClients.putIfAbsent(
+      expectedFingerprint,
+      () => _newHttpClient(expectedFingerprint: expectedFingerprint),
+    );
+  }
+
+  Uri _buildUri(
+    String host,
+    int port,
+    String path, {
+    required bool useTls,
+    Map<String, String>? queryParameters,
+  }) {
+    return useTls
+        ? Uri.https('$host:$port', path, queryParameters)
+        : Uri.http('$host:$port', path, queryParameters);
+  }
 
   void close({bool force = false}) {
-    _httpClient.close(force: force);
+    _plainClient.close(force: force);
+    for (final c in _pinnedClients.values) {
+      c.close(force: force);
+    }
+    _pinnedClients.clear();
   }
 
   /// Fast health check probe (`GET /api/v1/ping`).
   Future<DeviceInfo?> ping({
     required String host,
     required int port,
+    bool useTls = false,
+    String? tlsFingerprint,
     Duration timeout = const Duration(milliseconds: 1500),
   }) async {
     try {
-      final uri = Uri.http('$host:$port', '/api/v1/ping');
-      final request = await _httpClient.getUrl(uri).timeout(timeout);
+      final uri = _buildUri(host, port, '/api/v1/ping', useTls: useTls);
+      final client = _clientFor(
+        useTls: useTls,
+        expectedFingerprint: tlsFingerprint,
+      );
+      final request = await client.getUrl(uri).timeout(timeout);
       final response = await request.close().timeout(timeout);
       if (response.statusCode != HttpStatus.ok) {
         await response.drain<void>();
@@ -46,6 +84,8 @@ class FlashBeamClient {
       return DeviceInfo.fromJson(json, fallbackIp: host).copyWith(
         ip: host,
         port: port,
+        useTls: useTls || (json['tls'] as bool? ?? false),
+        tlsFingerprint: tlsFingerprint ?? json['tlsFingerprint']?.toString(),
       );
     } catch (_) {
       return null;
@@ -60,10 +100,16 @@ class FlashBeamClient {
     required String deviceName,
     required String platform,
     String? pin,
+    bool useTls = false,
+    String? tlsFingerprint,
     Duration timeout = const Duration(seconds: 48),
   }) async {
-    final uri = Uri.http('$host:$port', '/api/v1/pair');
-    final request = await _httpClient.postUrl(uri).timeout(timeout);
+    final uri = _buildUri(host, port, '/api/v1/pair', useTls: useTls);
+    final client = _clientFor(
+      useTls: useTls,
+      expectedFingerprint: tlsFingerprint,
+    );
+    final request = await client.postUrl(uri).timeout(timeout);
     request.headers.contentType = ContentType.json;
     request.write(
       jsonEncode({
@@ -89,13 +135,21 @@ class FlashBeamClient {
     required int port,
     required String transferId,
     String? token,
+    bool useTls = false,
+    String? tlsFingerprint,
   }) async {
-    final uri = Uri.http(
-      '$host:$port',
+    final uri = _buildUri(
+      host,
+      port,
       '/api/v1/upload/status',
-      {'transferId': transferId},
+      useTls: useTls,
+      queryParameters: {'transferId': transferId},
     );
-    final request = await _httpClient.getUrl(uri);
+    final client = _clientFor(
+      useTls: useTls,
+      expectedFingerprint: tlsFingerprint,
+    );
+    final request = await client.getUrl(uri);
     if (token != null && token.isNotEmpty) {
       request.headers.set('X-Session-Token', token);
     }
@@ -119,6 +173,8 @@ class FlashBeamClient {
     String? peerDeviceName,
     bool verifySha256 = false,
     bool resumeIfExists = true,
+    bool useTls = false,
+    String? tlsFingerprint,
     CancellationToken? cancellationToken,
     ProgressCallback? onProgress,
   }) async {
@@ -135,6 +191,8 @@ class FlashBeamClient {
           port: port,
           transferId: transferId,
           token: token,
+          useTls: useTls,
+          tlsFingerprint: tlsFingerprint,
         );
         if (remoteBytes > 0 && remoteBytes <= totalBytes) {
           offset = remoteBytes;
@@ -168,8 +226,12 @@ class FlashBeamClient {
     );
     onProgress?.call(task);
 
-    final uri = Uri.http('$host:$port', '/api/v1/upload');
-    final request = await _httpClient.postUrl(uri);
+    final uri = _buildUri(host, port, '/api/v1/upload', useTls: useTls);
+    final client = _clientFor(
+      useTls: useTls,
+      expectedFingerprint: tlsFingerprint,
+    );
+    final request = await client.postUrl(uri);
     request.bufferOutput = false;
     request.contentLength = remainingBytes;
     request.headers.contentType = ContentType.binary;
@@ -270,6 +332,8 @@ class FlashBeamClient {
     String? token,
     String? peerDeviceName,
     String? transferId,
+    bool useTls = false,
+    String? tlsFingerprint,
     CancellationToken? cancellationToken,
     ProgressCallback? onProgress,
   }) async {
@@ -330,11 +394,17 @@ class FlashBeamClient {
       return done;
     }
 
-    final uri = Uri.http(
-      '$host:$port',
+    final uri = _buildUri(
+      host,
+      port,
       '/api/v1/download/${Uri.encodeComponent(fileId)}',
+      useTls: useTls,
     );
-    final request = await _httpClient.getUrl(uri);
+    final client = _clientFor(
+      useTls: useTls,
+      expectedFingerprint: tlsFingerprint,
+    );
+    final request = await client.getUrl(uri);
     if (token != null && token.isNotEmpty) {
       request.headers.set('X-Session-Token', token);
     }

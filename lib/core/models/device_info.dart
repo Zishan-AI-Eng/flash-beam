@@ -10,6 +10,8 @@ class DeviceInfo {
     this.lastSeen,
     this.isTrusted = false,
     this.token,
+    this.useTls = false,
+    this.tlsFingerprint,
   });
 
   final String deviceId;
@@ -21,6 +23,8 @@ class DeviceInfo {
   final DateTime? lastSeen;
   final bool isTrusted;
   final String? token;
+  final bool useTls;
+  final String? tlsFingerprint;
 
   DeviceInfo copyWith({
     String? deviceId,
@@ -32,6 +36,8 @@ class DeviceInfo {
     DateTime? lastSeen,
     bool? isTrusted,
     String? token,
+    bool? useTls,
+    String? tlsFingerprint,
   }) {
     return DeviceInfo(
       deviceId: deviceId ?? this.deviceId,
@@ -43,6 +49,8 @@ class DeviceInfo {
       lastSeen: lastSeen ?? this.lastSeen,
       isTrusted: isTrusted ?? this.isTrusted,
       token: token ?? this.token,
+      useTls: useTls ?? this.useTls,
+      tlsFingerprint: tlsFingerprint ?? this.tlsFingerprint,
     );
   }
 
@@ -53,6 +61,8 @@ class DeviceInfo {
         'ip': ip,
         'port': port,
         'version': version,
+        'tls': useTls,
+        if (tlsFingerprint != null) 'tlsFingerprint': tlsFingerprint,
       };
 
   factory DeviceInfo.fromJson(
@@ -67,8 +77,10 @@ class DeviceInfo {
       port: (json['port'] is int)
           ? json['port'] as int
           : int.tryParse('${json['port'] ?? 52525}') ?? 52525,
-      version: (json['version'] ?? '1.0.0').toString(),
+      version: (json['version'] ?? '1.1.0').toString(),
       lastSeen: DateTime.now(),
+      useTls: json['tls'] as bool? ?? false,
+      tlsFingerprint: json['tlsFingerprint']?.toString(),
     );
   }
 }

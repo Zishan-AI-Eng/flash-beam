@@ -15,6 +15,8 @@ class UdpDiscoveryBroadcaster {
     required this.httpPort,
     this.udpPort = AppConfig.udpDiscoveryPort,
     this.preferredAdapterIp,
+    this.useTls = false,
+    this.tlsFingerprint,
   });
 
   final String deviceId;
@@ -22,6 +24,8 @@ class UdpDiscoveryBroadcaster {
   int httpPort;
   final int udpPort;
   String? preferredAdapterIp;
+  bool useTls;
+  String? tlsFingerprint;
 
   RawDatagramSocket? _socket;
   Timer? _timer;
@@ -67,6 +71,8 @@ class UdpDiscoveryBroadcaster {
           'platform': Platform.operatingSystem,
           'ip': primary.ip,
           'port': httpPort,
+          'tls': useTls,
+          if (tlsFingerprint != null) 'tlsFingerprint': tlsFingerprint,
         }),
       );
 

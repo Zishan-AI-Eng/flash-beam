@@ -8,12 +8,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flash_beam/core/discovery/network_interface_resolver.dart';
 import 'package:flash_beam/core/discovery/pairing_manager.dart';
+import 'package:flash_beam/core/discovery/qr_pairing_payload.dart';
 import 'package:flash_beam/core/models/transfer_models.dart';
 import 'package:flash_beam/core/network/flashbeam_client.dart';
 import 'package:flash_beam/core/network/flashbeam_server.dart';
 import 'package:flash_beam/core/network/outgoing_file_registry.dart';
+import 'package:flash_beam/core/network/tls_certificate_service.dart';
+import 'package:flash_beam/core/network/ws_client.dart';
+import 'package:flash_beam/core/network/ws_hub.dart';
+import 'package:flash_beam/core/platform/android_media_service.dart';
 import 'package:flash_beam/core/platform/clipboard_watcher.dart';
 import 'package:flash_beam/core/platform/usb_bridge_service.dart';
+import 'package:flash_beam/core/transfer/isolate_workers.dart';
 import 'package:flash_beam/core/transfer/transfer_queue_manager.dart';
 
 void main() {
@@ -246,6 +252,136 @@ emulator-5554\toffline
       final doneTask =
           await completed.future.timeout(const Duration(seconds: 10));
       expect(doneTask.status, TransferStatus.completed);
+    });
+  });
+
+  group('Optional Pinned LAN TLS & RecentMediaItem', () {
+    test('parses RecentMediaItem and QR TLS fingerprint payload', () {
+      final item = RecentMediaItem.fromMap({
+        'uri': 'content://media/external/images/media/42',
+        'name': 'IMG_2026.jpg',
+        'size': 2048000,
+        'isVideo': false,
+        'thumbnailBase64': base64Encode([1, 2, 3]),
+      });
+      expect(item, isNotNull);
+      expect(item!.name, 'IMG_2026.jpg');
+      expect(item.thumbnailBytes, [1, 2, 3]);
+
+      const payload = QrPairingPayload(
+        ip: '192.168.43.10',
+        port: 52525,
+        pin: '654321',
+        deviceId: 'pc-tls',
+        deviceName: 'My PC',
+        useTls: true,
+        tlsFingerprint: 'abcdef012345',
+      );
+      final parsed = QrPairingPayload.tryParse(payload.encode());
+      expect(parsed, isNotNull);
+      expect(parsed!.useTls, isTrue);
+      expect(parsed.tlsFingerprint, 'abcdef012345');
+    });
+
+    test('streams encrypted HTTPS upload and WSS clipboard with pinned cert',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final tempDir = await Directory.systemTemp.createTemp('fb_tls_');
+      addTearDown(() => tempDir.delete(recursive: true));
+
+      final identity = await TlsCertificateService.loadOrGenerate(prefs);
+      expect(identity.sha256Fingerprint.length, 64);
+
+      final pairing = PairingManager(prefs);
+      addTearDown(pairing.dispose);
+      final wsHub = WebSocketHub();
+      addTearDown(wsHub.dispose);
+
+      final server = FlashBeamServer(
+        deviceId: 'pc-tls-1',
+        deviceName: 'TLS-PC',
+        saveDirectory: tempDir.path,
+        port: 0,
+        useTls: true,
+        securityContext: identity.toSecurityContext(),
+        tlsFingerprint: identity.sha256Fingerprint,
+        tokenValidator: pairing.validateToken,
+        pairHandler: (body) => pairing.handleIncomingPair(
+          body,
+          serverDeviceId: 'pc-tls-1',
+          serverDeviceName: 'TLS-PC',
+        ),
+        wsUpgradeHandler: (req) => wsHub.handleUpgrade(
+          req,
+          serverDeviceId: 'pc-tls-1',
+          serverDeviceName: 'TLS-PC',
+        ),
+      );
+      final port = await server.start();
+      addTearDown(server.dispose);
+
+      final client = FlashBeamClient();
+      addTearDown(() => client.close(force: true));
+
+      final info = await client.ping(
+        host: '127.0.0.1',
+        port: port,
+        useTls: true,
+        tlsFingerprint: identity.sha256Fingerprint,
+      );
+      expect(info, isNotNull);
+      expect(info!.useTls, isTrue);
+
+      final token = await client.pair(
+        host: '127.0.0.1',
+        port: port,
+        deviceId: 'mob-tls',
+        deviceName: 'Pixel TLS',
+        platform: 'android',
+        pin: pairing.currentPin,
+        useTls: true,
+        tlsFingerprint: identity.sha256Fingerprint,
+      );
+      expect(token, isNotNull);
+
+      final wsClient = WsClient(deviceId: 'mob-tls', deviceName: 'Pixel TLS');
+      addTearDown(wsClient.dispose);
+      await wsClient.connect(
+        host: '127.0.0.1',
+        port: port,
+        token: token!,
+        useTls: true,
+        tlsFingerprint: identity.sha256Fingerprint,
+      );
+      final clipFuture = wsHub.clipboardStream.first;
+      while (wsClient.state != WsConnectionState.connected) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(wsClient.sendClipboard('encrypted-secret-link'), isTrue);
+      final received = await clipFuture.timeout(const Duration(seconds: 5));
+      expect(received.text, 'encrypted-secret-link');
+
+      final src = File(p.join(tempDir.path, 'secret.bin'));
+      await src.writeAsBytes(List<int>.generate(256 * 1024, (i) => i & 0xFF));
+      final expectedHash = await computeFileSha256InIsolate(src.path);
+
+      final uploaded = await client.uploadFile(
+        host: '127.0.0.1',
+        port: port,
+        file: src,
+        transferId: 'tls-up-1',
+        deviceName: 'Pixel TLS',
+        relativePath: 'Encrypted',
+        token: token,
+        useTls: true,
+        tlsFingerprint: identity.sha256Fingerprint,
+      );
+      expect(uploaded.status, TransferStatus.completed);
+
+      final saved = File(p.join(tempDir.path, 'Encrypted', 'secret.bin'));
+      expect(await saved.exists(), isTrue);
+      expect(await computeFileSha256InIsolate(saved.path), expectedHash);
     });
   });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../models/ws_message.dart';
+import 'tls_certificate_service.dart';
 
 enum WsConnectionState { disconnected, connecting, connected }
 
@@ -16,9 +17,12 @@ class WsClient {
   String deviceName;
 
   WebSocket? _socket;
+  HttpClient? _customHttpClient;
   String? _host;
   int? _port;
   String? _token;
+  bool _useTls = false;
+  String? _tlsFingerprint;
   bool _shouldReconnect = false;
   int _backoffSeconds = 1;
   Timer? _reconnectTimer;
@@ -40,10 +44,14 @@ class WsClient {
     required String host,
     required int port,
     required String token,
+    bool useTls = false,
+    String? tlsFingerprint,
   }) async {
     _host = host;
     _port = port;
     _token = token;
+    _useTls = useTls;
+    _tlsFingerprint = tlsFingerprint;
     _shouldReconnect = true;
     _backoffSeconds = 1;
     _reconnectTimer?.cancel();
@@ -62,9 +70,19 @@ class WsClient {
     _setState(WsConnectionState.connecting);
 
     try {
+      final scheme = _useTls ? 'wss' : 'ws';
       final url =
-          'ws://$host:$port/api/v1/ws?token=${Uri.encodeQueryComponent(token)}';
-      final socket = await WebSocket.connect(url).timeout(
+          '$scheme://$host:$port/api/v1/ws?token=${Uri.encodeQueryComponent(token)}';
+      if (_useTls) {
+        _customHttpClient?.close(force: true);
+        _customHttpClient = TlsCertificateService.createPinnedHttpClient(
+          expectedFingerprint: _tlsFingerprint,
+        );
+      }
+      final socket = await WebSocket.connect(
+        url,
+        customClient: _useTls ? _customHttpClient : null,
+      ).timeout(
         const Duration(seconds: 6),
       );
       if (!_shouldReconnect) {
@@ -198,6 +216,8 @@ class WsClient {
         await socket.close();
       } catch (_) {}
     }
+    _customHttpClient?.close(force: true);
+    _customHttpClient = null;
   }
 
   void _setState(WsConnectionState next) {

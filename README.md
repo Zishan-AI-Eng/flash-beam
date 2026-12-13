@@ -19,8 +19,14 @@
   - Sub-second `LastHostProbe` (`/api/v1/ping`) fallback when an OEM blocks UDP on hotspot interfaces.
   - Instant QR code (`ip|port|pin|deviceId`) & 6-digit PIN / 1-tap PC approval issuing a persistent local token.
 - **Native OS Polish:**
-  - **Windows:** Drag & Drop (`desktop_drop`), System Tray background receiver (`tray_manager` + `window_manager`), and one-click **Public + Private Firewall Helper**.
-  - **Android:** System Share Intent receiver (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`), `TransferForegroundService` with `WifiLock` + `WakeLock`, and scoped `MediaStore` saving to `Downloads/FlashBeam`.
+  - **Windows:** Drag & drop (`desktop_drop`), System Tray background receiver (`tray_manager` + `window_manager`), Launch on Startup (`--minimized`), native completion toast notifications, and one-click **Public + Private Firewall Helper**.
+  - **Android:** System Share Intent receiver (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`), Recent Photos & Videos 1-tap strip (`MediaStore`), `TransferForegroundService` (`WifiLock` + `WakeLock`), and scoped `MediaStore` saving to `Downloads/FlashBeam`.
+- **v1.1 Power Upgrades:**
+  - **Browser Guest Web Share:** Toggle **App QR / Browser** on PC to let any phone or laptop browser send/download files and text at `http://<PC-IP>:52525/` using the 6-digit PIN — zero app install needed.
+  - **USB Cable Direct Mode:** Automatic USB Tethering (`RNDIS`) detection + Windows `adb reverse` bridge for 30–100+ MB/s wired transfers even on 2.4 GHz PCs.
+  - **Auto-Resume & Batch Progress:** Transient network drops auto-resume from `.part`, with an overall batch progress bar & combined ETA.
+  - **Auto Clipboard Watch:** Optional 2-way automatic clipboard sync with echo-loop suppression.
+  - **Optional LAN Encryption (`HTTPS / WSS`):** 1-toggle self-signed TLS with SHA-256 certificate pinning in QR payloads for shared Wi-Fi networks.
 
 ---
 
