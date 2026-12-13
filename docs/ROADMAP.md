@@ -32,12 +32,12 @@
 - [x] Add discovery, QR, PIN, and pairing loopback tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 3 — Two-Way WebSocket Hub, PC→Mobile Pull & Clipboard Sync
-- [ ] Implement `WsMessage`, `OutgoingBatchOffer`, `OutgoingFileOffer`, and `ClipboardEntry` models
-- [ ] Implement `OutgoingFileRegistry` for PC → Mobile queued files & folders
-- [ ] Implement PC `WebSocketHub` (`/api/v1/ws`) and Mobile `WsClient` (exponential backoff reconnect & heartbeat)
-- [ ] Implement `GET /api/v1/download/:fileId` with HTTP `Range` (`206 Partial Content`) raw binary streaming
-- [ ] Implement `FlashBeamClient.downloadFile` with `.part` `Range` resume & cancellation
-- [ ] Add loopback WebSocket clipboard sync, PC → Mobile pull, and `Range` resume tests; pass `flutter analyze` & `flutter test`; commit & push
+- [x] Implement `WsMessage`, `OutgoingBatchOffer`, `OutgoingFileOffer`, and `ClipboardEntry` models
+- [x] Implement `OutgoingFileRegistry` for PC → Mobile queued files & folders
+- [x] Implement PC `WebSocketHub` (`/api/v1/ws`) and Mobile `WsClient` (exponential backoff reconnect & heartbeat)
+- [x] Implement `GET /api/v1/download/:fileId` with HTTP `Range` (`206 Partial Content`) raw binary streaming
+- [x] Implement `FlashBeamClient.downloadFile` with `.part` `Range` resume & cancellation
+- [x] Add loopback WebSocket clipboard sync, PC → Mobile pull, and `Range` resume tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 4 — Adaptive Material 3 UI & Live Telemetry
 - [ ] Implement Material 3 Dark (default) & Light themes with tabular numeric typography
