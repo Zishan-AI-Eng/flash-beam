@@ -41,6 +41,7 @@ app.*.symbols
 app.*.map.json
 
 # Android Studio / Gradle / Keystores
+/android/build/
 /android/app/debug
 /android/app/profile
 /android/app/release
