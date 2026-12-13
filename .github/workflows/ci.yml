@@ -1,0 +1,48 @@
+name: FlashBeam CI & Release Builds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  analyze_test_android:
+    name: Analyze, Test & Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test --reporter expanded
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flashbeam-android-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  windows_release:
+    name: Build Windows Desktop Release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter build windows --release
+      - name: Archive Windows Release Bundle
+        shell: pwsh
+        run: Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "flashbeam-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flashbeam-windows-release
+          path: flashbeam-windows-x64.zip

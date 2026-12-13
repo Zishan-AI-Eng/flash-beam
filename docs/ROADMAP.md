@@ -59,8 +59,8 @@
 - [x] Add platform service unit tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 6 — Verification, Release Builds, CI & README
-- [ ] Pass full `flutter analyze` and `flutter test --reporter expanded`
-- [ ] Verify local Android release APK build (`flutter build apk --release`)
-- [ ] Verify Windows release build workflow & add `.github/workflows/ci.yml` for Windows + Android release builds
-- [ ] Write comprehensive `README.md` (5 GHz hotspot guide, Windows Public Firewall setup, Share sheet usage, build instructions)
-- [ ] Final commit & push to GitHub
+- [x] Pass full `flutter analyze` and `flutter test --reporter expanded`
+- [x] Verify local Android release APK build (`flutter build apk --release`)
+- [x] Verify Windows release build workflow & add `.github/workflows/ci.yml` for Windows + Android release builds
+- [x] Write comprehensive `README.md` (5 GHz hotspot guide, Windows Public Firewall setup, Share sheet usage, build instructions)
+- [x] Final commit & push to GitHub

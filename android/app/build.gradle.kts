@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.flashbeam.flash_beam"
-    compileSdk = 35
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
