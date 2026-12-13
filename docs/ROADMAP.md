@@ -13,14 +13,14 @@
 - [x] Run `flutter analyze` & `flutter test`, commit & push Phase 0
 
 ## Phase 1 — High-Speed Core Transfer Engine
-- [ ] Implement `AppConfig`, `AppSettings`, `SettingsRepository`, `DeviceInfo`, `TransferTask`, and `TransferHistoryEntry`
-- [ ] Implement zero-copy `ByteCountingTransformer`, `CancellationToken`, and `SpeedMeter` (120 ms UI throttle + 5 GHz advisory trigger)
-- [ ] Implement `Isolate.run` workers for recursive folder scanning and streaming SHA-256 verification
-- [ ] Implement `PathSanitizer` (UTF-8 decode, traversal guard, collision-safe filenames)
-- [ ] Implement pure `dart:io` `FlashBeamServer` (`GET /api/v1/ping`, `GET /api/v1/upload/status`, `POST /api/v1/upload` with raw binary streaming into `.part` + atomic rename)
-- [ ] Implement pure `dart:io` `FlashBeamClient` streaming upload with byte-offset `.part` resume
-- [ ] Implement `TransferQueueManager` (default 3 parallel streams, dedicated full-bandwidth slot for files > 100 MB)
-- [ ] Add automated unit & loopback throughput/resume/concurrency tests; pass `flutter analyze` & `flutter test`; commit & push
+- [x] Implement `AppConfig`, `AppSettings`, `SettingsRepository`, `DeviceInfo`, `TransferTask`, and `TransferHistoryEntry`
+- [x] Implement zero-copy `ByteCountingTransformer`, `CancellationToken`, and `SpeedMeter` (120 ms UI throttle + 5 GHz advisory trigger)
+- [x] Implement `Isolate.run` workers for recursive folder scanning and streaming SHA-256 verification
+- [x] Implement `PathSanitizer` (UTF-8 decode, traversal guard, collision-safe filenames)
+- [x] Implement pure `dart:io` `FlashBeamServer` (`GET /api/v1/ping`, `GET /api/v1/upload/status`, `POST /api/v1/upload` with raw binary streaming into `.part` + atomic rename)
+- [x] Implement pure `dart:io` `FlashBeamClient` streaming upload with byte-offset `.part` resume
+- [x] Implement `TransferQueueManager` (default 3 parallel streams, dedicated full-bandwidth slot for files > 100 MB)
+- [x] Add automated unit & loopback throughput/resume/concurrency tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 2 — Hotspot Discovery & Trust-Once Pairing
 - [ ] Implement `NetworkInterfaceResolver` (exclude/deprioritize virtual adapters, prioritize hotspot subnets `192.168.43.x`/`192.168.137.x`, compute subnet broadcast, manual adapter override)
