@@ -11,6 +11,7 @@ import '../transfer/byte_counting_transformer.dart';
 import '../transfer/isolate_workers.dart';
 import '../transfer/path_sanitizer.dart';
 import '../transfer/speed_meter.dart';
+import 'web_share_page.dart';
 
 /// Auth callback validating an incoming session token.
 typedef TokenValidator = bool Function(String? token);
@@ -26,6 +27,12 @@ typedef DownloadLookup = File? Function(String fileId);
 /// Callback handling WebSocket upgrade requests.
 typedef WsUpgradeHandler = Future<void> Function(HttpRequest request);
 
+/// Callback returning queued PC -> Mobile file offers for Browser Guest downloads.
+typedef OffersListProvider = List<Map<String, dynamic>> Function();
+
+/// Callback invoked when a Browser Guest posts clipboard text via HTTP.
+typedef HttpClipboardHandler = void Function(String text, String senderName);
+
 /// Pure `dart:io` high-throughput HTTP server anchored on Windows PC.
 /// Streams raw binary bodies directly into `.part` files via `IOSink.addStream`
 /// without buffering entire files in RAM.
@@ -36,22 +43,34 @@ class FlashBeamServer {
     required this.saveDirectory,
     this.port = AppConfig.defaultHttpPort,
     this.verifySha256 = false,
+    this.webShareEnabled = true,
+    this.useTls = false,
+    this.securityContext,
+    this.tlsFingerprint,
     this.tokenValidator,
     this.pairHandler,
     this.downloadLookup,
     this.wsUpgradeHandler,
+    this.offersListProvider,
+    this.onHttpClipboardReceived,
   });
 
   final String deviceId;
   String deviceName;
   final int port;
   bool verifySha256;
+  bool webShareEnabled;
+  bool useTls;
+  SecurityContext? securityContext;
+  String? tlsFingerprint;
   String saveDirectory;
 
   TokenValidator? tokenValidator;
   PairRequestHandler? pairHandler;
   DownloadLookup? downloadLookup;
   WsUpgradeHandler? wsUpgradeHandler;
+  OffersListProvider? offersListProvider;
+  HttpClipboardHandler? onHttpClipboardReceived;
 
   HttpServer? _server;
   bool _isPaused = false;
@@ -78,11 +97,21 @@ class FlashBeamServer {
 
   Future<int> start() async {
     if (_server != null) return _server!.port;
-    final server = await HttpServer.bind(
-      InternetAddress.anyIPv4,
-      port,
-      shared: true,
-    );
+    final HttpServer server;
+    if (useTls && securityContext != null) {
+      server = await HttpServer.bindSecure(
+        InternetAddress.anyIPv4,
+        port,
+        securityContext!,
+        shared: true,
+      );
+    } else {
+      server = await HttpServer.bind(
+        InternetAddress.anyIPv4,
+        port,
+        shared: true,
+      );
+    }
     _server = server;
     server.idleTimeout = const Duration(seconds: 30);
     server.listen(
@@ -119,6 +148,20 @@ class FlashBeamServer {
       final path = request.uri.path;
       final method = request.method.toUpperCase();
 
+      if (method == 'GET' && (path == '/' || path == '/web')) {
+        if (!webShareEnabled) {
+          await _writeJson(request.response, HttpStatus.notFound, {
+            'error': 'Browser Web Share is disabled in Settings.',
+          });
+          return;
+        }
+        request.response.statusCode = HttpStatus.ok;
+        request.response.headers.contentType = ContentType.html;
+        request.response.write(buildWebShareHtml(deviceName));
+        await request.response.close();
+        return;
+      }
+
       if (method == 'GET' && path == '/api/v1/ping') {
         await _writeJson(request.response, HttpStatus.ok, {
           'app': AppConfig.appName,
@@ -126,6 +169,8 @@ class FlashBeamServer {
           'deviceId': deviceId,
           'deviceName': deviceName,
           'platform': Platform.operatingSystem,
+          'tls': useTls,
+          if (tlsFingerprint != null) 'tlsFingerprint': tlsFingerprint,
         });
         return;
       }
@@ -168,6 +213,27 @@ class FlashBeamServer {
 
       if (method == 'POST' && path == '/api/v1/upload') {
         await _handleUpload(request);
+        return;
+      }
+
+      if (method == 'GET' && path == '/api/v1/offers') {
+        final files = offersListProvider?.call() ?? const <Map<String, dynamic>>[];
+        await _writeJson(request.response, HttpStatus.ok, {'files': files});
+        return;
+      }
+
+      if (method == 'POST' && path == '/api/v1/clipboard') {
+        final rawBody = await utf8.decoder.bind(request).join();
+        final decoded = jsonDecode(rawBody);
+        if (decoded is Map<String, dynamic>) {
+          final text = (decoded['text'] ?? '').toString().trim();
+          final sender =
+              (decoded['sourceDeviceName'] ?? 'Browser Guest').toString();
+          if (text.isNotEmpty) {
+            onHttpClipboardReceived?.call(text, sender);
+          }
+        }
+        await _writeJson(request.response, HttpStatus.ok, {'ok': true});
         return;
       }
 

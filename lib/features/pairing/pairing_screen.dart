@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/providers.dart';
@@ -230,7 +231,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
   }
 }
 
-class PcQrPairingCard extends StatelessWidget {
+class PcQrPairingCard extends StatefulWidget {
   const PcQrPairingCard({
     super.key,
     required this.state,
@@ -241,20 +242,66 @@ class PcQrPairingCard extends StatelessWidget {
   final VoidCallback onRotatePin;
 
   @override
+  State<PcQrPairingCard> createState() => _PcQrPairingCardState();
+}
+
+class _PcQrPairingCardState extends State<PcQrPairingCard> {
+  bool _browserMode = false;
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final scheme = Theme.of(context).colorScheme;
+    final schemePrefix = state.settings.useTls ? 'https' : 'http';
+    final browserUrl = '$schemePrefix://${state.activeIp}:${state.boundPort}/';
+    final qrData = _browserMode ? browserUrl : state.qrPayloadString;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Text(
-              'Scan to Pair',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (state.settings.useTls)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Icon(
+                      Icons.lock_rounded,
+                      size: 18,
+                      color: FlashBeamTheme.accentEmerald,
+                    ),
+                  ),
+                Text(
+                  _browserMode ? 'Browser Guest Share' : 'Scan to Pair App',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
             ),
+            if (state.settings.webShareEnabled) ...[
+              const SizedBox(height: 10),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment<bool>(
+                    value: false,
+                    icon: Icon(Icons.phone_android_rounded, size: 16),
+                    label: Text('App QR'),
+                  ),
+                  ButtonSegment<bool>(
+                    value: true,
+                    icon: Icon(Icons.public_rounded, size: 16),
+                    label: Text('Browser'),
+                  ),
+                ],
+                selected: {_browserMode},
+                onSelectionChanged: (sel) =>
+                    setState(() => _browserMode = sel.first),
+              ),
+            ],
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(10),
@@ -263,19 +310,46 @@ class PcQrPairingCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: QrImageView(
-                data: state.qrPayloadString,
+                data: qrData,
                 version: QrVersions.auto,
                 size: 168,
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              '${state.activeIp}:${state.boundPort}',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600)
-                  .merge(FlashBeamTheme.tabularDigits),
+            ActionChip(
+              avatar: Icon(
+                _browserMode ? Icons.open_in_browser_rounded : Icons.wifi_rounded,
+                size: 16,
+                color: scheme.primary,
+              ),
+              label: Text(
+                _browserMode
+                    ? browserUrl
+                    : '${state.activeIp}:${state.boundPort}',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                    )
+                    .merge(FlashBeamTheme.tabularDigits),
+              ),
+              onPressed: () {
+                Clipboard.setData(
+                  ClipboardData(
+                    text: _browserMode
+                        ? browserUrl
+                        : '${state.activeIp}:${state.boundPort}',
+                  ),
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Copied to clipboard'),
+                    duration: Duration(seconds: 1),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 6),
             Row(
@@ -293,7 +367,7 @@ class PcQrPairingCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'Rotate PIN',
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  onPressed: onRotatePin,
+                  onPressed: widget.onRotatePin,
                 ),
               ],
             ),

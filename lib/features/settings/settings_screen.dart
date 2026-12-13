@@ -108,6 +108,32 @@ class SettingsScreen extends ConsumerWidget {
                   settings.copyWith(autoAcceptTrusted: v),
                 ),
               ),
+              const Divider(height: 1),
+              SwitchListTile(
+                secondary: const Icon(Icons.sync_rounded),
+                title: const Text('Auto-Sync System Clipboard'),
+                subtitle: const Text(
+                  'Automatically beam copied text/links over the active local connection',
+                ),
+                value: settings.autoSyncClipboard,
+                onChanged: (v) => notifier.updateSettings(
+                  settings.copyWith(autoSyncClipboard: v),
+                ),
+              ),
+              if (isWindows) ...[
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.public_rounded),
+                  title: const Text('Browser Guest Web Share'),
+                  subtitle: const Text(
+                    'Host a PIN-protected web drop page at http://<PC-IP>:<port>/ for phones without the app',
+                  ),
+                  value: settings.webShareEnabled,
+                  onChanged: (v) => notifier.updateSettings(
+                    settings.copyWith(webShareEnabled: v),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

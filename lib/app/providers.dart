@@ -24,6 +24,7 @@ import '../core/network/flashbeam_server.dart';
 import '../core/network/outgoing_file_registry.dart';
 import '../core/network/ws_client.dart';
 import '../core/network/ws_hub.dart';
+import '../core/platform/clipboard_watcher.dart';
 import '../core/transfer/history_repository.dart';
 import '../core/transfer/isolate_workers.dart';
 import '../core/transfer/transfer_queue_manager.dart';
@@ -179,6 +180,7 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
   late OutgoingFileRegistry _outgoingRegistry;
   late WebSocketHub _wsHub;
   late WsClient _wsClient;
+  late ClipboardWatcher _clipboardWatcher;
   FlashBeamServer? _server;
   UdpDiscoveryBroadcaster? _broadcaster;
   UdpDiscoveryListener? _listener;
@@ -207,6 +209,9 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
     _outgoingRegistry = OutgoingFileRegistry();
     _wsHub = WebSocketHub();
     _wsClient = WsClient(deviceId: 'init', deviceName: 'Device');
+    _clipboardWatcher = ClipboardWatcher(
+      onLocalClipboardChanged: sendClipboardText,
+    );
 
     ref.onDispose(_disposeAll);
 
@@ -233,6 +238,7 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
       deviceId: settings.deviceId,
       deviceName: settings.deviceName,
     );
+    await _clipboardWatcher.setEnabled(settings.autoSyncClipboard);
 
     if (_disposed) return;
     state = state.copyWith(
@@ -297,6 +303,10 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
 
     _wsHub.clipboardStream.listen((entry) {
       if (!_disposed) {
+        _clipboardWatcher.recordRemoteClipboard(entry.text);
+        if (state.settings.autoSyncClipboard) {
+          Clipboard.setData(ClipboardData(text: entry.text));
+        }
         state = state.copyWith(
           clipboardEntries: [entry, ...state.clipboardEntries].take(50).toList(),
         );
@@ -309,6 +319,7 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
       saveDirectory: settings.saveDirectory,
       port: settings.serverPort,
       verifySha256: settings.verifySha256,
+      webShareEnabled: settings.webShareEnabled,
       tokenValidator: _pairingManager.validateToken,
       pairHandler: (body) => _pairingManager.handleIncomingPair(
         body,
@@ -316,6 +327,26 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
         serverDeviceName: settings.deviceName,
       ),
       downloadLookup: _outgoingRegistry.lookup,
+      offersListProvider: () =>
+          _outgoingRegistry.entries.map((e) => e.offer.toJson()).toList(),
+      onHttpClipboardReceived: (text, senderName) {
+        if (_disposed) return;
+        _clipboardWatcher.recordRemoteClipboard(text);
+        if (state.settings.autoSyncClipboard) {
+          Clipboard.setData(ClipboardData(text: text));
+        }
+        final entry = ClipboardEntry(
+          id: const Uuid().v4(),
+          text: text,
+          sourceDeviceName: senderName,
+          isFromSelf: false,
+          timestamp: DateTime.now(),
+        );
+        _wsHub.broadcastClipboard(text: text, sourceDeviceName: senderName);
+        state = state.copyWith(
+          clipboardEntries: [entry, ...state.clipboardEntries].take(50).toList(),
+        );
+      },
       wsUpgradeHandler: (req) => _wsHub.handleUpgrade(
         req,
         serverDeviceId: settings.deviceId,
@@ -364,6 +395,10 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
 
     _wsClient.clipboardStream.listen((entry) {
       if (!_disposed) {
+        _clipboardWatcher.recordRemoteClipboard(entry.text);
+        if (state.settings.autoSyncClipboard) {
+          Clipboard.setData(ClipboardData(text: entry.text));
+        }
         state = state.copyWith(
           clipboardEntries: [entry, ...state.clipboardEntries].take(50).toList(),
         );
@@ -720,7 +755,9 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
     _queueManager.setMaxConcurrency(updated.maxConcurrency);
     _server?.saveDirectory = updated.saveDirectory;
     _server?.verifySha256 = updated.verifySha256;
+    _server?.webShareEnabled = updated.webShareEnabled;
     _broadcaster?.preferredAdapterIp = updated.preferredAdapterIp;
+    await _clipboardWatcher.setEnabled(updated.autoSyncClipboard);
     state = state.copyWith(settings: updated);
     if (state.isWindowsServerMode) {
       await refreshAdapters();
@@ -837,6 +874,7 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
 
   Future<void> _disposeAll() async {
     _disposed = true;
+    await _clipboardWatcher.dispose();
     await _listener?.dispose();
     await _broadcaster?.stop();
     await _wsClient.dispose();

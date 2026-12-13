@@ -36,7 +36,7 @@ class _ClipboardScreenState extends ConsumerState<ClipboardScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Row(
             children: [
               Expanded(
@@ -65,6 +65,18 @@ class _ClipboardScreenState extends ConsumerState<ClipboardScreen> {
                 onPressed: _send,
               ),
             ],
+          ),
+        ),
+        SwitchListTile(
+          dense: true,
+          secondary: const Icon(Icons.sync_rounded),
+          title: const Text('Auto-Sync System Clipboard'),
+          subtitle: const Text(
+            'Automatically sync copied text & links between PC and Phone',
+          ),
+          value: state.settings.autoSyncClipboard,
+          onChanged: (v) => notifier.updateSettings(
+            state.settings.copyWith(autoSyncClipboard: v),
           ),
         ),
         const Divider(height: 1),
