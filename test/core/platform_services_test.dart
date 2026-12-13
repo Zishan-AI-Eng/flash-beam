@@ -1,0 +1,70 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:flash_beam/core/platform/android_share_service.dart';
+import 'package:flash_beam/core/platform/windows_firewall_service.dart';
+
+void main() {
+  group('WindowsFirewallService', () {
+    test('generates Private & Public netsh rules for TCP and UDP ports', () {
+      final cmd = WindowsFirewallService.buildNetshCommands(
+        httpPort: 52525,
+        udpPort: 45454,
+      );
+      expect(cmd, contains('protocol=TCP localport=52525 profile=private,public'));
+      expect(cmd, contains('protocol=UDP localport=45454 profile=private,public'));
+      expect(cmd, contains(WindowsFirewallService.tcpRuleName));
+      expect(cmd, contains(WindowsFirewallService.udpRuleName));
+    });
+
+    test('accurately parses netsh show rule output', () {
+      const presentOutput = '''
+Rule Name:                            FlashBeam Inbound TCP
+----------------------------------------------------------------------
+Enabled:                              Yes
+Direction:                            In
+Profiles:                             Private,Public
+''';
+      const missingOutput =
+          'No rules match the specified criteria.\r\n';
+
+      expect(
+        WindowsFirewallService.parseRulePresent(
+          presentOutput,
+          WindowsFirewallService.tcpRuleName,
+        ),
+        isTrue,
+      );
+      expect(
+        WindowsFirewallService.parseRulePresent(
+          missingOutput,
+          WindowsFirewallService.tcpRuleName,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('AndroidSharePayload', () {
+    test('parses shared file paths and shared text from channel map', () {
+      final filesOnly = AndroidSharePayload.fromChannelMap({
+        'files': ['/data/user/0/cache/shared/photo.jpg', ''],
+        'text': '   ',
+      });
+      expect(filesOnly, isNotNull);
+      expect(filesOnly!.filePaths, ['/data/user/0/cache/shared/photo.jpg']);
+      expect(filesOnly.sharedText, isNull);
+
+      final textOnly = AndroidSharePayload.fromChannelMap({
+        'files': <String>[],
+        'text': 'https://example.com',
+      });
+      expect(textOnly, isNotNull);
+      expect(textOnly!.sharedText, 'https://example.com');
+
+      expect(
+        AndroidSharePayload.fromChannelMap({'files': <String>[], 'text': ''}),
+        isNull,
+      );
+    });
+  });
+}

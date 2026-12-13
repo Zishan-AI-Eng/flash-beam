@@ -65,6 +65,7 @@ class FlashBeamState {
     this.pendingOffers = const [],
     this.clipboardEntries = const [],
     this.history = const [],
+    this.pendingSharedFiles = const [],
     this.fiveGhzBannerDismissed = false,
     this.statusNotice,
   });
@@ -88,6 +89,7 @@ class FlashBeamState {
   final List<OutgoingBatchOffer> pendingOffers;
   final List<ClipboardEntry> clipboardEntries;
   final List<TransferHistoryEntry> history;
+  final List<String> pendingSharedFiles;
   final bool fiveGhzBannerDismissed;
   final String? statusNotice;
 
@@ -126,6 +128,7 @@ class FlashBeamState {
     List<OutgoingBatchOffer>? pendingOffers,
     List<ClipboardEntry>? clipboardEntries,
     List<TransferHistoryEntry>? history,
+    List<String>? pendingSharedFiles,
     bool? fiveGhzBannerDismissed,
     String? statusNotice,
     bool clearStatusNotice = false,
@@ -150,6 +153,7 @@ class FlashBeamState {
       pendingOffers: pendingOffers ?? this.pendingOffers,
       clipboardEntries: clipboardEntries ?? this.clipboardEntries,
       history: history ?? this.history,
+      pendingSharedFiles: pendingSharedFiles ?? this.pendingSharedFiles,
       fiveGhzBannerDismissed:
           fiveGhzBannerDismissed ?? this.fiveGhzBannerDismissed,
       statusNotice:
@@ -528,6 +532,33 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
       port: host.port,
       token: existingToken,
     );
+    if (state.pendingSharedFiles.isNotEmpty) {
+      final queued = List<String>.from(state.pendingSharedFiles);
+      state = state.copyWith(pendingSharedFiles: const []);
+      await sendPathsToPc(queued);
+    }
+  }
+
+  Future<void> handleSharedFilesOrText({
+    List<String> filePaths = const [],
+    String? sharedText,
+  }) async {
+    if (sharedText != null && sharedText.trim().isNotEmpty) {
+      sendClipboardText(sharedText.trim());
+    }
+    if (filePaths.isEmpty) return;
+    if (state.activeHost != null && state.activeHost!.token != null) {
+      final count = await sendPathsToPc(filePaths);
+      state = state.copyWith(
+        statusNotice: 'Sending $count shared file(s) to ${state.activeHost!.deviceName}.',
+      );
+    } else {
+      state = state.copyWith(
+        pendingSharedFiles: [...state.pendingSharedFiles, ...filePaths],
+        statusNotice:
+            '${filePaths.length} shared file(s) queued — connect to PC to start sending.',
+      );
+    }
   }
 
   Future<void> disconnectFromHost() async {

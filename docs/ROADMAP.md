@@ -50,13 +50,13 @@
 - [x] Add widget tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 5 — Native OS Polish (Windows & Android)
-- [ ] Integrate Windows Drag & Drop (`desktop_drop`) for files and recursive folders
-- [ ] Integrate Windows System Tray (`tray_manager` + `window_manager`: Open, Open Downloads, Pause/Resume Server, Quit)
-- [ ] Implement Windows Firewall Helper (`netsh advfirewall` inspection + elevated Private/Public rule creation)
-- [ ] Configure Android `AndroidManifest.xml` (`usesCleartextTraffic`, `ACTION_SEND`, `ACTION_SEND_MULTIPLE`, foreground service, wake/wifi/storage permissions)
-- [ ] Implement native Kotlin `MainActivity` channels for streaming `content://` Share Intents, MediaStore `Downloads/FlashBeam` scoped storage, and `TransferForegroundService` (`WifiLock` + `WakeLock`)
-- [ ] Wire Dart `AndroidShareService`, `TransferKeepaliveService`, and `StorageService`
-- [ ] Add platform service unit tests; pass `flutter analyze` & `flutter test`; commit & push
+- [x] Integrate Windows Drag & Drop (`desktop_drop`) for files and recursive folders
+- [x] Integrate Windows System Tray (`tray_manager` + `window_manager`: Open, Open Downloads, Pause/Resume Server, Quit)
+- [x] Implement Windows Firewall Helper (`netsh advfirewall` inspection + elevated Private/Public rule creation)
+- [x] Configure Android `AndroidManifest.xml` (`usesCleartextTraffic`, `ACTION_SEND`, `ACTION_SEND_MULTIPLE`, foreground service, wake/wifi/storage permissions)
+- [x] Implement native Kotlin `MainActivity` channels for streaming `content://` Share Intents, MediaStore `Downloads/FlashBeam` scoped storage, and `TransferForegroundService` (`WifiLock` + `WakeLock`)
+- [x] Wire Dart `AndroidShareService`, `TransferKeepaliveService`, and `StorageService`
+- [x] Add platform service unit tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 6 — Verification, Release Builds, CI & README
 - [ ] Pass full `flutter analyze` and `flutter test --reporter expanded`
