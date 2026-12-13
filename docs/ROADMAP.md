@@ -23,13 +23,13 @@
 - [x] Add automated unit & loopback throughput/resume/concurrency tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 2 — Hotspot Discovery & Trust-Once Pairing
-- [ ] Implement `NetworkInterfaceResolver` (exclude/deprioritize virtual adapters, prioritize hotspot subnets `192.168.43.x`/`192.168.137.x`, compute subnet broadcast, manual adapter override)
-- [ ] Implement dual UDP port `45454` broadcast beacon (`1.5s`) and listener (`6s` TTL)
-- [ ] Implement `LastHostProbe` sub-second `/api/v1/ping` reconnect fallback
-- [ ] Implement `QrPairingPayload` (`ip|port|pin|deviceId`) encoder & parser
-- [ ] Implement `PairingManager` (6-digit PIN, one-tap PC approval callback, 32-byte secure session token, trusted devices persistence)
-- [ ] Wire `POST /api/v1/pair` and `X-Session-Token` enforcement on server & client
-- [ ] Add discovery, QR, PIN, and pairing loopback tests; pass `flutter analyze` & `flutter test`; commit & push
+- [x] Implement `NetworkInterfaceResolver` (exclude/deprioritize virtual adapters, prioritize hotspot subnets `192.168.43.x`/`192.168.137.x`, compute subnet broadcast, manual adapter override)
+- [x] Implement dual UDP port `45454` broadcast beacon (`1.5s`) and listener (`6s` TTL)
+- [x] Implement `LastHostProbe` sub-second `/api/v1/ping` reconnect fallback
+- [x] Implement `QrPairingPayload` (`ip|port|pin|deviceId`) encoder & parser
+- [x] Implement `PairingManager` (6-digit PIN, one-tap PC approval callback, 32-byte secure session token, trusted devices persistence)
+- [x] Wire `POST /api/v1/pair` and `X-Session-Token` enforcement on server & client
+- [x] Add discovery, QR, PIN, and pairing loopback tests; pass `flutter analyze` & `flutter test`; commit & push
 
 ## Phase 3 — Two-Way WebSocket Hub, PC→Mobile Pull & Clipboard Sync
 - [ ] Implement `WsMessage`, `OutgoingBatchOffer`, `OutgoingFileOffer`, and `ClipboardEntry` models
