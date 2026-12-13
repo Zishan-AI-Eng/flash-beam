@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,11 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flash_beam/core/discovery/network_interface_resolver.dart';
 import 'package:flash_beam/core/discovery/pairing_manager.dart';
+import 'package:flash_beam/core/models/transfer_models.dart';
 import 'package:flash_beam/core/network/flashbeam_client.dart';
 import 'package:flash_beam/core/network/flashbeam_server.dart';
 import 'package:flash_beam/core/network/outgoing_file_registry.dart';
 import 'package:flash_beam/core/platform/clipboard_watcher.dart';
+import 'package:flash_beam/core/platform/usb_bridge_service.dart';
+import 'package:flash_beam/core/transfer/transfer_queue_manager.dart';
 
 void main() {
   group('Browser Web Share & ClipboardWatcher', () {
@@ -148,6 +153,99 @@ void main() {
       watcher.evaluateSnapshot('new-local-link');
       watcher.evaluateSnapshot('new-local-link');
       expect(emitted, ['new-local-link']);
+    });
+  });
+
+  group('Auto-Resume & USB Cable Direct Mode', () {
+    test('NetworkInterfaceResolver prioritizes USB Tethering over Wi-Fi', () {
+      final list = [
+        NetworkInterfaceResolver.scoreCandidate('Wi-Fi', '192.168.43.20'),
+        NetworkInterfaceResolver.scoreCandidate(
+          'Remote NDIS based Internet Sharing Device',
+          '192.168.42.129',
+        ),
+      ]..sort((a, b) => b.score.compareTo(a.score));
+
+      expect(list.first.isUsbTethering, isTrue);
+      expect(list.first.ip, '192.168.42.129');
+      expect(list.last.isUsbTethering, isFalse);
+    });
+
+    test('UsbBridgeService parses adb devices output', () {
+      const adbOut = '''
+List of devices attached
+R58N1234ABC\tdevice
+emulator-5554\toffline
+192.168.1.5:5555\tunauthorized
+''';
+      expect(
+        UsbBridgeService.parseAdbDevicesOutput(adbOut),
+        ['R58N1234ABC'],
+      );
+    });
+
+    test('TransferQueueManager auto-retries transient failure and completes',
+        () async {
+      final tempDir = await Directory.systemTemp.createTemp('fb_retry_');
+      addTearDown(() => tempDir.delete(recursive: true));
+
+      final sampleFile = File(p.join(tempDir.path, 'retry.bin'));
+      await sampleFile.writeAsBytes(List<int>.filled(4096, 7));
+
+      final pairingPrefs = await () async {
+        SharedPreferences.setMockInitialValues({});
+        return SharedPreferences.getInstance();
+      }();
+      final pairing = PairingManager(pairingPrefs);
+      addTearDown(pairing.dispose);
+
+      final server = FlashBeamServer(
+        deviceId: 'pc-retry',
+        deviceName: 'Retry-PC',
+        saveDirectory: tempDir.path,
+        port: 0,
+      );
+      final port = await server.start();
+      addTearDown(server.dispose);
+
+      // Pause server briefly so first upload fails with 503, then resume before retry!
+      server.pauseAccepting();
+
+      final client = FlashBeamClient();
+      addTearDown(() => client.close(force: true));
+      final queue = TransferQueueManager(
+        client: client,
+        maxAutoRetries: 3,
+        retryBackoff: const [Duration(milliseconds: 150)],
+      );
+      addTearDown(queue.dispose);
+
+      final completed = Completer<TransferTask>();
+      final sub = queue.tasksStream.listen((tasks) {
+        if (tasks.isNotEmpty &&
+            tasks.first.status == TransferStatus.completed &&
+            !completed.isCompleted) {
+          completed.complete(tasks.first);
+        }
+      });
+      addTearDown(sub.cancel);
+
+      queue.enqueueUpload(
+        host: '127.0.0.1',
+        port: port,
+        file: sampleFile,
+        fileSize: 4096,
+        fileName: 'retry.bin',
+        deviceName: 'Phone',
+      );
+
+      // Wait briefly so first attempt hits 503 and enters auto-retry pause, then resume server.
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      server.resumeAccepting();
+
+      final doneTask =
+          await completed.future.timeout(const Duration(seconds: 10));
+      expect(doneTask.status, TransferStatus.completed);
     });
   });
 }

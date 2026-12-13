@@ -305,9 +305,15 @@ class _StatusHeaderBar extends StatelessWidget {
           label: Text('Server $activeText'),
         ),
         ActionChip(
-          avatar: const Icon(Icons.wifi_rounded, size: 16),
+          avatar: Icon(
+            state.isUsbActive ? Icons.usb_rounded : Icons.wifi_rounded,
+            size: 16,
+            color: state.isUsbActive ? FlashBeamTheme.accentEmerald : null,
+          ),
           label: Text(
-            '${state.activeIp}:${state.boundPort}',
+            state.isUsbActive
+                ? 'USB Cable LAN • ${state.activeIp}:${state.boundPort}'
+                : '${state.activeIp}:${state.boundPort}',
             style: FlashBeamTheme.tabularDigits,
           ),
           onPressed: () => Clipboard.setData(

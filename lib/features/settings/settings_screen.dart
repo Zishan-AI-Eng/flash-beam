@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
+import '../../core/platform/usb_bridge_service.dart';
 import '../../core/platform/windows_startup_service.dart';
 
 /// Application settings screen (save folder, concurrency, adapter, trusted devices, theme, and optional Windows firewall section).
@@ -233,6 +235,14 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           windowsFirewallSection!,
         ],
+        if (isWindows) ...[
+          const SizedBox(height: 16),
+          _UsbCableBridgeCard(
+            httpPort: state.boundPort,
+            isUsbTetheringActive: state.isUsbActive,
+            onRefreshAdapters: notifier.refreshAdapters,
+          ),
+        ],
         const SizedBox(height: 16),
         Text('Trusted Devices (${state.trustedDevices.length})',
             style: Theme.of(context).textTheme.titleMedium),
@@ -260,6 +270,108 @@ class SettingsScreen extends ConsumerWidget {
                 ),
         ),
       ],
+    );
+  }
+}
+
+class _UsbCableBridgeCard extends StatefulWidget {
+  const _UsbCableBridgeCard({
+    required this.httpPort,
+    required this.isUsbTetheringActive,
+    required this.onRefreshAdapters,
+  });
+
+  final int httpPort;
+  final bool isUsbTetheringActive;
+  final Future<void> Function() onRefreshAdapters;
+
+  @override
+  State<_UsbCableBridgeCard> createState() => _UsbCableBridgeCardState();
+}
+
+class _UsbCableBridgeCardState extends State<_UsbCableBridgeCard> {
+  List<String> _adbDevices = const [];
+  bool _busy = false;
+  String? _message;
+
+  Future<void> _enableAdbBridge() async {
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final devices = await UsbBridgeService.listConnectedAdbDevices();
+    var ok = false;
+    if (devices.isNotEmpty) {
+      ok = await UsbBridgeService.enableAdbReverse(port: widget.httpPort);
+    }
+    await widget.onRefreshAdapters();
+    if (mounted) {
+      setState(() {
+        _adbDevices = devices;
+        _busy = false;
+        _message = devices.isEmpty
+            ? 'No ADB phone detected. Enable USB Tethering on phone (no ADB needed) or enable USB Debugging.'
+            : (ok
+                ? 'ADB USB tunnel ready on port ${widget.httpPort}! Tap "USB Cable" on your phone.'
+                : 'adb reverse failed. Ensure USB debugging is authorized on phone.');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.usb_rounded,
+                  color: widget.isUsbTetheringActive
+                      ? FlashBeamTheme.accentEmerald
+                      : Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'USB Cable Direct Mode',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              widget.isUsbTetheringActive
+                  ? 'USB Tethering adapter detected! Ready for full wired speed without Wi-Fi.'
+                  : 'For 40–100+ MB/s without 5 GHz Wi-Fi: enable USB Tethering on Android (recommended) or bridge via ADB.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (_message != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _message!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: _adbDevices.isNotEmpty
+                          ? FlashBeamTheme.accentEmerald
+                          : FlashBeamTheme.accentAmber,
+                    ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: _busy ? null : _enableAdbBridge,
+              icon: const Icon(Icons.cable_rounded, size: 18),
+              label: Text(
+                _busy ? 'Checking USB...' : 'Detect USB / Enable ADB Bridge',
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -105,6 +105,8 @@ class FlashBeamState {
 
   int get activeTransferCount => tasks.where((t) => t.status.isActive).length;
 
+  bool get isUsbActive => adapters.any((a) => a.ip == activeIp && a.isUsbTethering);
+
   String get qrPayloadString => QrPairingPayload(
         ip: activeIp,
         port: boundPort,
@@ -390,6 +392,9 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
     _wsClient.stateStream.listen((wsState) {
       if (!_disposed) {
         state = state.copyWith(wsState: wsState);
+        if (wsState == WsConnectionState.connected) {
+          _queueManager.resumeAllAutoPaused();
+        }
       }
     });
 

@@ -8,6 +8,7 @@ class NetworkInterfaceCandidate {
     required this.broadcastIp,
     required this.score,
     required this.isVirtual,
+    this.isUsbTethering = false,
   });
 
   final String name;
@@ -15,6 +16,7 @@ class NetworkInterfaceCandidate {
   final String broadcastIp;
   final int score;
   final bool isVirtual;
+  final bool isUsbTethering;
 }
 
 /// Inspects active IPv4 network interfaces, deprioritizing virtual/tunnel adapters
@@ -66,8 +68,18 @@ class NetworkInterfaceResolver {
       score += 100;
     }
 
-    // Prioritize common Android/Windows hotspot & Wi-Fi subnets.
-    if (ipAddress.startsWith('192.168.43.') ||
+    final isUsbName = !isVirtual &&
+        (lowerName.contains('rndis') ||
+            lowerName.contains('remote ndis') ||
+            lowerName.contains('usb') ||
+            lowerName.contains('android'));
+    final isUsbSubnet = !isVirtual && ipAddress.startsWith('192.168.42.');
+    final isUsbTethering = isUsbName || isUsbSubnet;
+
+    // Prioritize USB cable tethering & common Android/Windows hotspot subnets.
+    if (isUsbTethering) {
+      score += 140;
+    } else if (ipAddress.startsWith('192.168.43.') ||
         ipAddress.startsWith('192.168.137.')) {
       score += 80;
     } else if (ipAddress.startsWith('192.168.')) {
@@ -91,6 +103,7 @@ class NetworkInterfaceResolver {
       broadcastIp: computeSubnetBroadcast(ipAddress),
       score: score,
       isVirtual: isVirtual,
+      isUsbTethering: isUsbTethering,
     );
   }
 
@@ -125,6 +138,7 @@ class NetworkInterfaceResolver {
               broadcastIp: candidate.broadcastIp,
               score: candidate.score + 5000,
               isVirtual: candidate.isVirtual,
+              isUsbTethering: candidate.isUsbTethering,
             ),
           );
         } else {

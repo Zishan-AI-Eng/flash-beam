@@ -114,13 +114,36 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        FilledButton.icon(
-          onPressed: _busy ? null : _scanQr,
-          icon: const Icon(Icons.qr_code_scanner_rounded),
-          label: const Text('Scan PC QR Code (Instant Pair)'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(50),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _busy ? null : _scanQr,
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: const Text('Scan PC QR'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.tonalIcon(
+                onPressed: _busy
+                    ? null
+                    : () {
+                        _ipController.text = '127.0.0.1';
+                        _portController.text = '${AppConfig.defaultHttpPort}';
+                        _pairManually();
+                      },
+                icon: const Icon(Icons.usb_rounded),
+                label: const Text('USB Cable'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         Text(

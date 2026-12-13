@@ -28,9 +28,18 @@ class TransferQueueManager {
   TransferQueueManager({
     required this.client,
     int maxConcurrency = AppConfig.defaultConcurrency,
+    this.maxAutoRetries = 4,
+    this.retryBackoff = const [
+      Duration(seconds: 2),
+      Duration(seconds: 4),
+      Duration(seconds: 8),
+      Duration(seconds: 12),
+    ],
   }) : _maxConcurrency = maxConcurrency.clamp(1, 6);
 
   final FlashBeamClient client;
+  final int maxAutoRetries;
+  final List<Duration> retryBackoff;
   int _maxConcurrency;
 
   final Map<String, TransferTask> _tasks = {};
@@ -38,6 +47,9 @@ class TransferQueueManager {
   final Map<String, _QueuedJob> _jobs = {};
   final Map<String, CancellationToken> _activeTokens = {};
   final Set<String> _activeIds = {};
+  final Map<String, int> _retryCounts = {};
+  final Set<String> _autoPausedIds = {};
+  final List<Timer> _retryTimers = [];
   bool _runningLargeExclusive = false;
 
   final StreamController<List<TransferTask>> _updatesController =
@@ -149,6 +161,7 @@ class TransferQueueManager {
   }
 
   void pauseTask(String transferId) {
+    _autoPausedIds.remove(transferId);
     final token = _activeTokens[transferId];
     if (token != null) {
       token.pause();
@@ -165,6 +178,8 @@ class TransferQueueManager {
   }
 
   void resumeTask(String transferId) {
+    _autoPausedIds.remove(transferId);
+    _retryCounts[transferId] = 0;
     final current = _tasks[transferId];
     final job = _jobs[transferId];
     if (current == null || job == null) return;
@@ -183,7 +198,15 @@ class TransferQueueManager {
     _pumpQueue();
   }
 
+  /// Immediately resumes any tasks interrupted by a transient network drop.
+  void resumeAllAutoPaused() {
+    for (final id in _autoPausedIds.toList()) {
+      resumeTask(id);
+    }
+  }
+
   void cancelTask(String transferId) {
+    _autoPausedIds.remove(transferId);
     final token = _activeTokens[transferId];
     if (token != null) {
       token.cancel();
@@ -247,13 +270,51 @@ class TransferQueueManager {
         })
         .then((finalTask) {
           _tasks[transferId] = finalTask;
+          if (finalTask.status == TransferStatus.completed) {
+            _retryCounts.remove(transferId);
+            _autoPausedIds.remove(transferId);
+          }
         })
         .catchError((Object err) {
           final current = _tasks[transferId] ?? job.task;
-          _tasks[transferId] = current.copyWith(
-            status: TransferStatus.failed,
-            errorMessage: err.toString(),
-          );
+          final attempts = _retryCounts[transferId] ?? 0;
+          if (!token.isAborted && attempts < maxAutoRetries) {
+            final nextAttempt = attempts + 1;
+            _retryCounts[transferId] = nextAttempt;
+            _autoPausedIds.add(transferId);
+            final delay = retryBackoff[
+                (nextAttempt - 1).clamp(0, retryBackoff.length - 1)];
+            _tasks[transferId] = current.copyWith(
+              status: TransferStatus.paused,
+              errorMessage:
+                  'Network interrupted — auto-resuming ($nextAttempt/$maxAutoRetries)...',
+            );
+            late final Timer timer;
+            timer = Timer(delay, () {
+              _retryTimers.remove(timer);
+              if (_autoPausedIds.remove(transferId)) {
+                final latest = _tasks[transferId];
+                if (latest != null && latest.status == TransferStatus.paused) {
+                  _tasks[transferId] = latest.copyWith(
+                    status: TransferStatus.queued,
+                    clearError: true,
+                  );
+                  if (!_pendingQueue.contains(transferId)) {
+                    _pendingQueue.addFirst(transferId);
+                  }
+                  _emitSnapshot();
+                  _pumpQueue();
+                }
+              }
+            });
+            _retryTimers.add(timer);
+          } else {
+            _autoPausedIds.remove(transferId);
+            _tasks[transferId] = current.copyWith(
+              status: TransferStatus.failed,
+              errorMessage: err.toString(),
+            );
+          }
         })
         .whenComplete(() {
           _activeIds.remove(transferId);
@@ -273,6 +334,10 @@ class TransferQueueManager {
   }
 
   Future<void> dispose() async {
+    for (final timer in _retryTimers) {
+      timer.cancel();
+    }
+    _retryTimers.clear();
     for (final token in _activeTokens.values) {
       token.cancel();
     }
