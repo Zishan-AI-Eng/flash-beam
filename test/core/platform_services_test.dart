@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flash_beam/core/platform/android_share_service.dart';
+import 'package:flash_beam/core/platform/notification_service.dart';
 import 'package:flash_beam/core/platform/windows_firewall_service.dart';
+import 'package:flash_beam/core/platform/windows_startup_service.dart';
 
 void main() {
   group('WindowsFirewallService', () {
@@ -64,6 +66,32 @@ Profiles:                             Private,Public
       expect(
         AndroidSharePayload.fromChannelMap({'files': <String>[], 'text': ''}),
         isNull,
+      );
+    });
+  });
+
+  group('WindowsStartupService & NotificationService', () {
+    test('builds minimized startup registry value and parses reg query output',
+        () {
+      expect(
+        WindowsStartupService.buildRegValue(r'C:\Apps\FlashBeam\flash_beam.exe'),
+        '"C:\\Apps\\FlashBeam\\flash_beam.exe" --minimized',
+      );
+      expect(
+        WindowsStartupService.parseRegQueryEnabled(
+          'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\n    FlashBeam    REG_SZ    "C:\\flash_beam.exe" --minimized',
+        ),
+        isTrue,
+      );
+      expect(
+        WindowsStartupService.parseRegQueryEnabled(
+          'ERROR: The system was unable to find the specified registry key or value.',
+        ),
+        isFalse,
+      );
+      expect(
+        NotificationService.escapeXml('A & B <test>'),
+        'A &amp; B &lt;test&gt;',
       );
     });
   });

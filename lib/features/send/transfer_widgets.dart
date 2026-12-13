@@ -238,3 +238,125 @@ class FiveGhzAdvisoryBanner extends StatelessWidget {
     );
   }
 }
+
+/// Overall batch progress header shown when 2 or more transfers are queued/active.
+class BatchProgressHeader extends StatelessWidget {
+  const BatchProgressHeader({
+    super.key,
+    required this.tasks,
+  });
+
+  final List<TransferTask> tasks;
+
+  @override
+  Widget build(BuildContext context) {
+    final relevant = tasks
+        .where((t) =>
+            t.status.isActive || t.status == TransferStatus.completed)
+        .toList();
+    if (relevant.length < 2 || !relevant.any((t) => t.status.isActive)) {
+      return const SizedBox.shrink();
+    }
+
+    final completedCount =
+        relevant.where((t) => t.status == TransferStatus.completed).length;
+    final totalBytes = relevant.fold<int>(0, (s, t) => s + t.totalBytes);
+    final transferredBytes = relevant.fold<int>(
+      0,
+      (s, t) =>
+          s + (t.status == TransferStatus.completed ? t.totalBytes : t.transferredBytes),
+    );
+    final combinedSpeedBps = relevant
+        .where((t) => t.status == TransferStatus.transferring)
+        .fold<double>(0, (s, t) => s + t.currentSpeedBps);
+
+    final progress = totalBytes > 0
+        ? (transferredBytes / totalBytes).clamp(0.0, 1.0)
+        : 0.0;
+    final remainingBytes = (totalBytes - transferredBytes).clamp(0, totalBytes);
+    final etaSeconds = combinedSpeedBps > 1
+        ? (remainingBytes / combinedSpeedBps).ceil()
+        : 0;
+
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: scheme.primaryContainer.withValues(alpha: 0.22),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.layers_rounded, size: 18, color: scheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  'Batch Progress: $completedCount / ${relevant.length} files',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const Spacer(),
+                Text(
+                  '${(progress * 100).toStringAsFixed(0)}%',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      )
+                      .merge(FlashBeamTheme.tabularDigits),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 8,
+                backgroundColor: scheme.surfaceContainerHigh,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 14,
+              children: [
+                Text(
+                  '${formatBytes(transferredBytes)} / ${formatBytes(totalBytes)}',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.merge(FlashBeamTheme.tabularDigits),
+                ),
+                if (combinedSpeedBps > 0)
+                  Text(
+                    'Total ${formatSpeed(combinedSpeedBps)}',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                        )
+                        .merge(FlashBeamTheme.tabularDigits),
+                  ),
+                if (etaSeconds > 0)
+                  Text(
+                    'Batch ETA ${formatEta(etaSeconds)}',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.merge(FlashBeamTheme.tabularDigits),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

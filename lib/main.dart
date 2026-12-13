@@ -9,28 +9,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'app/providers.dart';
+import 'app/theme.dart';
 import 'core/platform/android_share_service.dart';
+import 'core/platform/notification_service.dart';
 import 'core/platform/storage_service.dart';
 import 'core/platform/transfer_keepalive_service.dart';
 import 'core/platform/windows_firewall_service.dart';
 import 'core/platform/windows_tray_service.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  final startMinimized = args.contains('--minimized');
 
   runApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
       ],
-      child: const _NativePlatformHost(),
+      child: _NativePlatformHost(startMinimized: startMinimized),
     ),
   );
 }
 
 class _NativePlatformHost extends ConsumerStatefulWidget {
-  const _NativePlatformHost();
+  const _NativePlatformHost({this.startMinimized = false});
+
+  final bool startMinimized;
 
   @override
   ConsumerState<_NativePlatformHost> createState() =>
@@ -58,6 +63,11 @@ class _NativePlatformHostState extends ConsumerState<_NativePlatformHost> {
           fileName: name,
           relativeSubdir: rel,
         );
+    notifier.onBatchCompleted = (count, totalBytes) =>
+        NotificationService.showBatchCompletedToast(
+          fileCount: count,
+          totalSizeFormatted: formatBytes(totalBytes),
+        );
 
     if (!kIsWeb && Platform.isWindows) {
       final state = ref.read(flashBeamProvider);
@@ -70,7 +80,10 @@ class _NativePlatformHostState extends ConsumerState<_NativePlatformHost> {
           exit(0);
         },
       );
-      await _trayService!.init(minimizeToTray: state.settings.minimizeToTray);
+      await _trayService!.init(
+        minimizeToTray: state.settings.minimizeToTray,
+        startMinimized: widget.startMinimized,
+      );
     }
 
     if (!kIsWeb && Platform.isAndroid) {

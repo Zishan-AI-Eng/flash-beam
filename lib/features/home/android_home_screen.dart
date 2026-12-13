@@ -207,6 +207,7 @@ class AndroidHomeScreen extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 8),
+        BatchProgressHeader(tasks: state.tasks),
         if (state.tasks.isEmpty)
           Card(
             child: Padding(

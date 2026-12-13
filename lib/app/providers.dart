@@ -36,6 +36,11 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 /// Optional callback invoked when active transfer count transitions between 0 and >0.
 typedef KeepaliveHook = Future<void> Function(bool active);
 
+/// Optional callback invoked when a batch finishes transferring.
+typedef BatchCompletedHook = Future<void> Function(
+  int fileCount,
+  int totalBytes,
+);
 /// Optional callback invoked when a downloaded file completes on Android to publish to MediaStore.
 typedef DownloadPublishHook = Future<String> Function(
   String sourcePath,
@@ -180,11 +185,14 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
 
   KeepaliveHook? onKeepaliveChanged;
   DownloadPublishHook? onDownloadCompletedPublish;
+  BatchCompletedHook? onBatchCompleted;
 
   final Map<String, TransferTask> _serverTasks = {};
   final Map<String, TransferTask> _clientTasks = {};
   final Map<String, Completer<bool>> _approvalCompleters = {};
   final Set<String> _recordedHistoryIds = {};
+  final Set<String> _batchCompletedIds = {};
+  int _batchCompletedBytes = 0;
   bool _keepaliveActive = false;
   bool _disposed = false;
 
@@ -761,6 +769,11 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
 
     // Record terminal history entries & publish Android downloads once per transferId.
     for (final task in merged) {
+      if (task.status == TransferStatus.completed &&
+          !_batchCompletedIds.contains(task.transferId)) {
+        _batchCompletedIds.add(task.transferId);
+        _batchCompletedBytes += task.totalBytes;
+      }
       if ((task.status == TransferStatus.completed ||
               task.status == TransferStatus.failed) &&
           !_recordedHistoryIds.contains(task.transferId)) {
@@ -773,6 +786,15 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
     if (activeNow != _keepaliveActive) {
       _keepaliveActive = activeNow;
       onKeepaliveChanged?.call(activeNow);
+      if (!activeNow && _batchCompletedIds.isNotEmpty) {
+        final count = _batchCompletedIds.length;
+        final bytes = _batchCompletedBytes;
+        _batchCompletedIds.clear();
+        _batchCompletedBytes = 0;
+        if (state.settings.notifyOnComplete) {
+          onBatchCompleted?.call(count, bytes);
+        }
+      }
     }
 
     state = state.copyWith(tasks: merged);

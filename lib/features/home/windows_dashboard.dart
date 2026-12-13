@@ -100,6 +100,7 @@ class _WindowsDashboardState extends ConsumerState<WindowsDashboard> {
                       ],
                     ),
                     const SizedBox(height: 8),
+                    BatchProgressHeader(tasks: state.tasks),
                     Expanded(
                       child: state.tasks.isEmpty
                           ? Center(

@@ -8,7 +8,7 @@ class AppConfig {
   AppConfig._();
 
   static const String appName = 'FlashBeam';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.1.0';
 
   /// Default embedded HTTP + WebSocket server port on Windows PC.
   static const int defaultHttpPort = 52525;
@@ -53,6 +53,11 @@ class AppSettings {
     this.darkMode = true,
     this.lastHostIp,
     this.lastHostPort,
+    this.launchOnStartup = false,
+    this.webShareEnabled = true,
+    this.autoSyncClipboard = false,
+    this.useTls = false,
+    this.notifyOnComplete = true,
   });
 
   final String deviceId;
@@ -67,6 +72,11 @@ class AppSettings {
   final bool darkMode;
   final String? lastHostIp;
   final int? lastHostPort;
+  final bool launchOnStartup;
+  final bool webShareEnabled;
+  final bool autoSyncClipboard;
+  final bool useTls;
+  final bool notifyOnComplete;
 
   AppSettings copyWith({
     String? deviceId,
@@ -83,6 +93,11 @@ class AppSettings {
     String? lastHostIp,
     bool clearLastHost = false,
     int? lastHostPort,
+    bool? launchOnStartup,
+    bool? webShareEnabled,
+    bool? autoSyncClipboard,
+    bool? useTls,
+    bool? notifyOnComplete,
   }) {
     return AppSettings(
       deviceId: deviceId ?? this.deviceId,
@@ -99,6 +114,11 @@ class AppSettings {
       darkMode: darkMode ?? this.darkMode,
       lastHostIp: clearLastHost ? null : (lastHostIp ?? this.lastHostIp),
       lastHostPort: clearLastHost ? null : (lastHostPort ?? this.lastHostPort),
+      launchOnStartup: launchOnStartup ?? this.launchOnStartup,
+      webShareEnabled: webShareEnabled ?? this.webShareEnabled,
+      autoSyncClipboard: autoSyncClipboard ?? this.autoSyncClipboard,
+      useTls: useTls ?? this.useTls,
+      notifyOnComplete: notifyOnComplete ?? this.notifyOnComplete,
     );
   }
 }
@@ -121,6 +141,11 @@ class SettingsRepository {
   static const _kDarkMode = 'fb_dark_mode';
   static const _kLastHostIp = 'fb_last_host_ip';
   static const _kLastHostPort = 'fb_last_host_port';
+  static const _kLaunchOnStartup = 'fb_launch_on_startup';
+  static const _kWebShareEnabled = 'fb_web_share_enabled';
+  static const _kAutoSyncClipboard = 'fb_auto_sync_clipboard';
+  static const _kUseTls = 'fb_use_tls';
+  static const _kNotifyOnComplete = 'fb_notify_on_complete';
 
   Future<AppSettings> load({String defaultSaveDirectory = ''}) async {
     var deviceId = _prefs.getString(_kDeviceId);
@@ -154,6 +179,11 @@ class SettingsRepository {
       darkMode: _prefs.getBool(_kDarkMode) ?? true,
       lastHostIp: _prefs.getString(_kLastHostIp),
       lastHostPort: _prefs.getInt(_kLastHostPort),
+      launchOnStartup: _prefs.getBool(_kLaunchOnStartup) ?? false,
+      webShareEnabled: _prefs.getBool(_kWebShareEnabled) ?? true,
+      autoSyncClipboard: _prefs.getBool(_kAutoSyncClipboard) ?? false,
+      useTls: _prefs.getBool(_kUseTls) ?? false,
+      notifyOnComplete: _prefs.getBool(_kNotifyOnComplete) ?? true,
     );
   }
 
@@ -167,6 +197,11 @@ class SettingsRepository {
     await _prefs.setBool(_kMinimizeTray, settings.minimizeToTray);
     await _prefs.setBool(_kVerifySha, settings.verifySha256);
     await _prefs.setBool(_kDarkMode, settings.darkMode);
+    await _prefs.setBool(_kLaunchOnStartup, settings.launchOnStartup);
+    await _prefs.setBool(_kWebShareEnabled, settings.webShareEnabled);
+    await _prefs.setBool(_kAutoSyncClipboard, settings.autoSyncClipboard);
+    await _prefs.setBool(_kUseTls, settings.useTls);
+    await _prefs.setBool(_kNotifyOnComplete, settings.notifyOnComplete);
 
     if (settings.preferredAdapterIp != null &&
         settings.preferredAdapterIp!.isNotEmpty) {

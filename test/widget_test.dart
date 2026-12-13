@@ -84,6 +84,39 @@ void main() {
     expect(dismissed, isTrue);
   });
 
+  testWidgets('BatchProgressHeader aggregates active batch progress',
+      (tester) async {
+    const t1 = TransferTask(
+      transferId: 'b1',
+      fileName: 'a.jpg',
+      totalBytes: 1000,
+      transferredBytes: 1000,
+      direction: TransferDirection.upload,
+      status: TransferStatus.completed,
+    );
+    const t2 = TransferTask(
+      transferId: 'b2',
+      fileName: 'b.jpg',
+      totalBytes: 1000,
+      transferredBytes: 500,
+      currentSpeedBps: 25 * 1024 * 1024,
+      direction: TransferDirection.upload,
+      status: TransferStatus.transferring,
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: BatchProgressHeader(tasks: [t1, t2]),
+        ),
+      ),
+    );
+
+    expect(find.text('Batch Progress: 1 / 2 files'), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('Total 25.0 MB/s'), findsOneWidget);
+  });
+
   testWidgets('FlashBeamApp boots cleanly with adaptive dashboard',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 800);

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/platform/windows_startup_service.dart';
 
 /// Application settings screen (save folder, concurrency, adapter, trusted devices, theme, and optional Windows firewall section).
 class SettingsScreen extends ConsumerWidget {
@@ -136,6 +137,33 @@ class SettingsScreen extends ConsumerWidget {
                   value: settings.minimizeToTray,
                   onChanged: (v) => notifier.updateSettings(
                     settings.copyWith(minimizeToTray: v),
+                  ),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.power_settings_new_rounded),
+                  title: const Text('Launch on Windows Startup (Minimized)'),
+                  subtitle: const Text(
+                    'Start FlashBeam silently in the system tray when you sign in',
+                  ),
+                  value: settings.launchOnStartup,
+                  onChanged: (v) async {
+                    final ok = await WindowsStartupService.setEnabled(v);
+                    await notifier.updateSettings(
+                      settings.copyWith(launchOnStartup: ok ? v : settings.launchOnStartup),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.notifications_active_rounded),
+                  title: const Text('Completion Toast Notification'),
+                  subtitle: const Text(
+                    'Show a Windows notification when a file batch finishes',
+                  ),
+                  value: settings.notifyOnComplete,
+                  onChanged: (v) => notifier.updateSettings(
+                    settings.copyWith(notifyOnComplete: v),
                   ),
                 ),
                 const Divider(height: 1),

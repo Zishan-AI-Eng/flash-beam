@@ -22,6 +22,7 @@ class WindowsTrayService with TrayListener, WindowListener {
 
   Future<void> init({
     required bool minimizeToTray,
+    bool startMinimized = false,
   }) async {
     if (kIsWeb || !Platform.isWindows || _initialized) return;
     _initialized = true;
@@ -35,6 +36,9 @@ class WindowsTrayService with TrayListener, WindowListener {
     await trayManager.setIcon('assets/icons/tray_icon.ico');
     await trayManager.setToolTip('FlashBeam — Local Hotspot Transfer');
     await _rebuildMenu();
+    if (startMinimized) {
+      await windowManager.hide();
+    }
   }
 
   Future<void> updateState({
