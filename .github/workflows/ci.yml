@@ -10,13 +10,17 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analyze_test_android:
     name: Analyze, Test & Build Android APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -27,10 +31,22 @@ jobs:
       - run: flutter analyze
       - run: flutter test --reporter expanded
       - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flashbeam-android-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Upload Android APK to Latest Release
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk flashbeam-android.apk
+          for attempt in 1 2 3; do
+            gh release view latest --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+              gh release create latest --repo "${{ github.repository }}" --title "FlashBeam Latest Build" --notes "Automated release builds for Windows (x64) and Android (APK)." || true
+            if gh release upload latest flashbeam-android.apk --repo "${{ github.repository }}" --clobber; then
+              exit 0
+            fi
+            echo "Upload attempt $attempt failed; retrying in 5s..."
+            sleep 5
+          done
+          exit 1
 
   windows_release:
     name: Build Windows Desktop Release
@@ -53,36 +69,21 @@ jobs:
           flutter build windows --release
       - name: Archive Windows Release Bundle
         shell: pwsh
-        run: Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "flashbeam-windows-x64.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flashbeam-windows-release
-          path: flashbeam-windows-x64.zip
-
-  publish_release:
-    name: Publish Latest GitHub Release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [analyze_test_android, windows_release]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-      - name: Prepare Release Assets
-        run: |
-          mkdir -p dist
-          cp artifacts/flashbeam-android-release-apk/app-release.apk dist/flashbeam-android.apk
-          cp artifacts/flashbeam-windows-release/flashbeam-windows-x64.zip dist/flashbeam-windows-x64.zip
-          ls -lh dist
-      - name: Create or Update 'latest' Release
+        run: Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "flashbeam-windows-x64.zip" -Force
+      - name: Upload Windows Zip to Latest Release
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view latest --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload latest dist/flashbeam-windows-x64.zip dist/flashbeam-android.apk --repo "${{ github.repository }}" --clobber
-          else
-            gh release create latest dist/flashbeam-windows-x64.zip dist/flashbeam-android.apk \
-              --repo "${{ github.repository }}" \
-              --title "FlashBeam Latest Build" \
-              --notes "Automated release builds for Windows (x64) and Android (APK)."
-          fi
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            gh release view latest --repo "${{ github.repository }}" 2>$null
+            if ($LASTEXITCODE -ne 0) {
+              gh release create latest --repo "${{ github.repository }}" --title "FlashBeam Latest Build" --notes "Automated release builds for Windows (x64) and Android (APK)." 2>$null
+            }
+            gh release upload latest flashbeam-windows-x64.zip --repo "${{ github.repository }}" --clobber
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Host "Upload attempt $attempt failed; retrying in 5s..."
+            Start-Sleep -Seconds 5
+          }
+          exit 1
