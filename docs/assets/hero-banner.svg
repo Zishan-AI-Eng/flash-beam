@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="100%" role="img" aria-label="FlashBeam Hero Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B12"/>
+      <stop offset="55%" stop-color="#0D1526"/>
+      <stop offset="100%" stop-color="#101C33"/>
+    </linearGradient>
+    <radialGradient id="cyanGlow" cx="22%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#00E5FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emeraldGlow" cx="82%" cy="50%" r="35%">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#A5F3FC"/>
+      <stop offset="100%" stop-color="#00E5FF"/>
+    </linearGradient>
+    <linearGradient id="beamGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.2"/>
+      <stop offset="50%" stop-color="#00E5FF" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#22C55E" stop-opacity="0.8"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Card Frame -->
+  <rect x="4" y="4" width="1192" height="332" rx="22" fill="url(#bgGrad)" stroke="#1E293B" stroke-width="2"/>
+  <rect x="4" y="4" width="1192" height="332" rx="22" fill="url(#cyanGlow)"/>
+  <rect x="4" y="4" width="1192" height="332" rx="22" fill="url(#emeraldGlow)"/>
+
+  <!-- Subtle Technical Grid -->
+  <g stroke="#1E293B" stroke-opacity="0.45" stroke-width="1">
+    <line x1="0" y1="85" x2="1200" y2="85"/>
+    <line x1="0" y1="170" x2="1200" y2="170"/>
+    <line x1="0" y1="255" x2="1200" y2="255"/>
+    <line x1="200" y1="0" x2="200" y2="340"/>
+    <line x1="400" y1="0" x2="400" y2="340"/>
+    <line x1="600" y1="0" x2="600" y2="340"/>
+    <line x1="800" y1="0" x2="800" y2="340"/>
+    <line x1="1000" y1="0" x2="1000" y2="340"/>
+  </g>
+
+  <!-- Left Animated FlashBeam Logo -->
+  <g transform="translate(118, 170)">
+    <circle r="76" fill="none" stroke="#00E5FF" stroke-width="1.5" stroke-opacity="0.25">
+      <animate attributeName="r" values="64;82;64" dur="3.2s" repeatCount="indefinite"/>
+      <animate attributeName="stroke-opacity" values="0.35;0.05;0.35" dur="3.2s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="58" fill="#0B111E" stroke="#00E5FF" stroke-width="2.5" stroke-opacity="0.75"/>
+    <polygon points="10,-38 -20,4 0,4 -8,38 24,-6 3,-6" fill="#00E5FF" filter="url(#glow)"/>
+    <polygon points="8,-30 -12,1 2,1 -4,28 16,-3 1,-3" fill="#E0FBFF"/>
+  </g>
+
+  <!-- Center Title & Pills -->
+  <g transform="translate(230, 82)">
+    <text x="0" y="42" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="56" font-weight="800" letter-spacing="1.5" fill="url(#titleGrad)">FLASHBEAM</text>
+    <text x="2" y="78" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="19" font-weight="500" fill="#CBD5E1">Ultra-Fast Offline 5 GHz Hotspot &amp; USB LAN File Transfer</text>
+    <text x="2" y="104" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="14" fill="#94A3B8">Pure dart:io raw binary streaming &#8226; Zero RAM buffering &#8226; Windows &#8596; Android</text>
+
+    <!-- Feature Pills -->
+    <g transform="translate(0, 128)">
+      <rect x="0" y="0" width="132" height="32" rx="16" fill="#0F293A" stroke="#00E5FF" stroke-opacity="0.45"/>
+      <text x="66" y="21" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#67E8F9">0 MB Internet Data</text>
+
+      <rect x="144" y="0" width="142" height="32" rx="16" fill="#0D2A22" stroke="#22C55E" stroke-opacity="0.45"/>
+      <text x="215" y="21" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#86EFAC">40&#8211;120+ MB/s LAN</text>
+
+      <rect x="298" y="0" width="134" height="32" rx="16" fill="#1E293B" stroke="#64748B" stroke-opacity="0.45"/>
+      <text x="365" y="21" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#E2E8F0">2-Way + Browser</text>
+    </g>
+  </g>
+
+  <!-- Right Live Animated Transfer Visual -->
+  <g transform="translate(760, 56)">
+    <!-- Android Phone -->
+    <rect x="10" y="42" width="84" height="148" rx="16" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+    <rect x="18" y="54" width="68" height="118" rx="8" fill="#131D33"/>
+    <rect x="38" y="47" width="28" height="3" rx="1.5" fill="#475569"/>
+    <polygon points="55,86 41,108 51,108 47,128 63,103 52,103" fill="#00E5FF"/>
+    <text x="52" y="154" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#94A3B8">ANDROID</text>
+
+    <!-- Animated Beam Line & Packets -->
+    <line x1="100" y1="116" x2="250" y2="116" stroke="url(#beamGrad)" stroke-width="3" stroke-dasharray="6 6">
+      <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.9s" repeatCount="indefinite"/>
+    </line>
+    <circle cy="116" r="5" fill="#00E5FF" filter="url(#glow)">
+      <animate attributeName="cx" values="102;248" dur="1.1s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" dur="1.1s" repeatCount="indefinite"/>
+    </circle>
+    <circle cy="116" r="4" fill="#22C55E" filter="url(#glow)">
+      <animate attributeName="cx" values="102;248" dur="1.1s" begin="0.55s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" dur="1.1s" begin="0.55s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Speed Pill Above Beam -->
+    <rect x="122" y="70" width="106" height="28" rx="14" fill="#071B26" stroke="#00E5FF" stroke-opacity="0.7"/>
+    <text x="175" y="88" text-anchor="middle" font-family="Consolas, monospace" font-size="13" font-weight="700" fill="#00E5FF">118.4 MB/s</text>
+
+    <!-- Windows PC Monitor -->
+    <rect x="256" y="42" width="144" height="114" rx="12" fill="#0F172A" stroke="#22C55E" stroke-width="2"/>
+    <rect x="264" y="50" width="128" height="92" rx="6" fill="#131D33"/>
+    <rect x="314" y="156" width="28" height="18" fill="#334155"/>
+    <rect x="292" y="174" width="72" height="7" rx="3.5" fill="#475569"/>
+    <!-- PC Screen Progress -->
+    <text x="276" y="72" font-family="Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#E2E8F0">WINDOWS ANCHOR</text>
+    <rect x="276" y="84" width="104" height="8" rx="4" fill="#1E293B"/>
+    <rect x="276" y="84" width="84" height="8" rx="4" fill="#22C55E">
+      <animate attributeName="width" values="18;104;18" dur="2.8s" repeatCount="indefinite"/>
+    </rect>
+    <text x="276" y="112" font-family="Consolas, monospace" font-size="10" fill="#86EFAC">POST /api/v1/upload</text>
+    <text x="276" y="128" font-family="Consolas, monospace" font-size="10" fill="#67E8F9">RAM Buffer: 0 MB</text>
+  </g>
+</svg>

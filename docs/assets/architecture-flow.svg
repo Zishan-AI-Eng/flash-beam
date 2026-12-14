@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 390" width="100%" role="img" aria-label="FlashBeam 1-Server 2-Way Control Architecture">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B12"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <filter id="dotGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="1092" height="382" rx="20" fill="url(#archBg)" stroke="#1E293B" stroke-width="2"/>
+  <text x="550" y="38" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#F8FAFC">1-Server, 2-Way Control Architecture (Zero Cloud &#8226; Zero RAM Buffering)</text>
+
+  <!-- Left: Android Client -->
+  <g transform="translate(32, 64)">
+    <rect x="0" y="0" width="290" height="236" rx="16" fill="#131A26" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="145" y="32" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#38BDF8">Android Mobile (Smart Client)</text>
+    <line x1="20" y1="46" x2="270" y2="46" stroke="#1E293B"/>
+    <text x="22" y="72" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; Pure dart:io HttpClient &amp; WsClient</text>
+    <text x="22" y="96" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; Gallery Share Intent (ACTION_SEND)</text>
+    <text x="22" y="120" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; Recent MediaStore Strip (1-Tap)</text>
+    <text x="22" y="144" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; TransferForegroundService (WifiLock)</text>
+    <text x="22" y="168" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; LastHostProbe + Auto-Resume (.part)</text>
+    <text x="22" y="192" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; Scoped Downloads/FlashBeam Save</text>
+    <rect x="22" y="206" width="246" height="20" rx="6" fill="#0B111E"/>
+    <text x="145" y="220" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#67E8F9">File.openRead() &#8594; Stream &#8594; Socket</text>
+  </g>
+
+  <!-- Right: Windows PC Anchor -->
+  <g transform="translate(778, 64)">
+    <rect x="0" y="0" width="290" height="236" rx="16" fill="#131A26" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="145" y="32" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#22C55E">Windows PC (Network Anchor)</text>
+    <line x1="20" y1="46" x2="270" y2="46" stroke="#1E293B"/>
+    <text x="22" y="72" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; Embedded HttpServer (:52525)</text>
+    <text x="22" y="96" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; WebSocketHub + Browser Guest UI</text>
+    <text x="22" y="120" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; IOSink.addStream Backpressure</text>
+    <text x="22" y="144" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; Drag &amp; Drop + System Tray Daemon</text>
+    <text x="22" y="168" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; Launch on Startup + Toast Alerts</text>
+    <text x="22" y="192" font-family="Segoe UI, sans-serif" font-size="12" fill="#E2E8F0">&#8226; Private/Public Firewall + ADB Helper</text>
+    <rect x="22" y="206" width="246" height="20" rx="6" fill="#0B111E"/>
+    <text x="145" y="220" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#86EFAC">Isolate.run() SHA-256 &amp; Folder Walk</text>
+  </g>
+
+  <!-- Center Lanes -->
+  <!-- Lane 1: Upload -->
+  <g transform="translate(338, 86)">
+    <text x="212" y="0" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#00E5FF">POST /api/v1/upload (Raw Binary &#8226; 3x Parallel)</text>
+    <line x1="0" y1="16" x2="424" y2="16" stroke="#00E5FF" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="7 5">
+      <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.9s" repeatCount="indefinite"/>
+    </line>
+    <polygon points="424,16 412,10 412,22" fill="#00E5FF"/>
+    <circle cy="16" r="4.5" fill="#00E5FF" filter="url(#dotGlow)">
+      <animate attributeName="cx" values="6;412" dur="1.2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Lane 2: WebSocket -->
+  <g transform="translate(338, 162)">
+    <text x="212" y="0" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#F59E0B">WS /api/v1/ws (File Offers &#8596; Clipboard Sync)</text>
+    <line x1="0" y1="16" x2="424" y2="16" stroke="#F59E0B" stroke-opacity="0.5" stroke-width="2.5" stroke-dasharray="5 5">
+      <animate attributeName="stroke-dashoffset" from="0" to="20" dur="1.2s" repeatCount="indefinite"/>
+    </line>
+    <polygon points="0,16 12,10 12,22" fill="#F59E0B"/>
+    <polygon points="424,16 412,10 412,22" fill="#F59E0B"/>
+    <circle cy="16" r="4" fill="#F59E0B" filter="url(#dotGlow)">
+      <animate attributeName="cx" values="410;12;410" dur="2.2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Lane 3: Download -->
+  <g transform="translate(338, 238)">
+    <text x="212" y="0" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#22C55E">GET /api/v1/download/:id (HTTP 206 Range Pull)</text>
+    <line x1="0" y1="16" x2="424" y2="16" stroke="#22C55E" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="7 5">
+      <animate attributeName="stroke-dashoffset" from="0" to="24" dur="0.9s" repeatCount="indefinite"/>
+    </line>
+    <polygon points="0,16 12,10 12,22" fill="#22C55E"/>
+    <circle cy="16" r="4.5" fill="#22C55E" filter="url(#dotGlow)">
+      <animate attributeName="cx" values="416;12" dur="1.2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Bottom Discovery & Security Strip -->
+  <rect x="32" y="320" width="1036" height="44" rx="12" fill="#131A26" stroke="#1E293B"/>
+  <text x="550" y="347" text-anchor="middle" font-family="Consolas, monospace" font-size="12" fill="#CBD5E1">
+    Discovery: <tspan fill="#00E5FF">UDP :45454 Dual Beacon</tspan>  |  <tspan fill="#67E8F9">LastHostProbe</tspan>  |  <tspan fill="#86EFAC">USB RNDIS / ADB</tspan>  |  <tspan fill="#FBBF24">Optional Pinned TLS (HTTPS/WSS)</tspan>
+  </text>
+</svg>

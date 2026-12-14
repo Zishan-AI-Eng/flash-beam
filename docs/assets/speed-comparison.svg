@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 270" width="100%" role="img" aria-label="FlashBeam Transfer Speed Comparison">
+  <defs>
+    <linearGradient id="sBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B12"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#00E5FF"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#16A34A"/>
+      <stop offset="100%" stop-color="#22C55E"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="4" y="4" width="1032" height="262" rx="18" fill="url(#sBg)" stroke="#1E293B" stroke-width="2"/>
+  <text x="28" y="38" font-family="Segoe UI, sans-serif" font-size="17" font-weight="700" fill="#F8FAFC">Throughput Profile by Transport (100% Offline &#8212; 0 MB Mobile Data)</text>
+
+  <!-- Row 1 -->
+  <text x="28" y="78" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#E2E8F0">FlashBeam &#8212; 5 GHz Hotspot / USB 3.0</text>
+  <rect x="330" y="63" width="560" height="20" rx="10" fill="#1E293B"/>
+  <rect x="330" y="63" width="530" height="20" rx="10" fill="url(#bar1)">
+    <animate attributeName="width" from="40" to="530" dur="1.4s" fill="freeze"/>
+  </rect>
+  <text x="905" y="78" font-family="Consolas, monospace" font-size="13" font-weight="700" fill="#00E5FF">40&#8211;120+ MB/s</text>
+
+  <!-- Row 2 -->
+  <text x="28" y="126" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#E2E8F0">FlashBeam &#8212; USB 2.0 Tethering / ADB</text>
+  <rect x="330" y="111" width="560" height="20" rx="10" fill="#1E293B"/>
+  <rect x="330" y="111" width="235" height="20" rx="10" fill="url(#bar2)">
+    <animate attributeName="width" from="20" to="235" dur="1.4s" fill="freeze"/>
+  </rect>
+  <text x="905" y="126" font-family="Consolas, monospace" font-size="13" font-weight="700" fill="#22C55E">30&#8211;40 MB/s</text>
+
+  <!-- Row 3 -->
+  <text x="28" y="174" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#E2E8F0">FlashBeam &#8212; 2.4 GHz Hotspot</text>
+  <rect x="330" y="159" width="560" height="20" rx="10" fill="#1E293B"/>
+  <rect x="330" y="159" width="110" height="20" rx="10" fill="url(#bar3)">
+    <animate attributeName="width" from="15" to="110" dur="1.4s" fill="freeze"/>
+  </rect>
+  <text x="905" y="174" font-family="Consolas, monospace" font-size="13" font-weight="700" fill="#38BDF8">8&#8211;15 MB/s</text>
+
+  <!-- Row 4 -->
+  <text x="28" y="222" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#94A3B8">Cloud / Messaging Apps (Internet)</text>
+  <rect x="330" y="207" width="560" height="20" rx="10" fill="#1E293B"/>
+  <rect x="330" y="207" width="42" height="20" rx="10" fill="#EF4444" fill-opacity="0.75">
+    <animate attributeName="width" from="8" to="42" dur="1.4s" fill="freeze"/>
+  </rect>
+  <text x="905" y="222" font-family="Consolas, monospace" font-size="12" fill="#F87171">2&#8211;6 MB/s (Data)</text>
+</svg>
