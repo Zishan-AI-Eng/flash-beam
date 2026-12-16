@@ -389,6 +389,7 @@ class FlashBeamNotifier extends Notifier<FlashBeamState> {
         preferredAdapterIp: settings.preferredAdapterIp,
         useTls: settings.useTls,
         tlsFingerprint: tlsIdentity?.sha256Fingerprint,
+        onPrimaryIpChanged: (_) => refreshAdapters(),
       );
       await _broadcaster!.start();
       if (!_disposed) {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -31,10 +32,22 @@ class WindowsFirewallService {
     int httpPort = AppConfig.defaultHttpPort,
     int udpPort = AppConfig.udpDiscoveryPort,
   }) {
-    return 'netsh advfirewall firewall delete rule name="$tcpRuleName" >nul 2>&1; '
-        'netsh advfirewall firewall delete rule name="$udpRuleName" >nul 2>&1; '
+    return 'netsh advfirewall firewall delete rule name="$tcpRuleName" *>\$null; '
+        'netsh advfirewall firewall delete rule name="$udpRuleName" *>\$null; '
         'netsh advfirewall firewall add rule name="$tcpRuleName" dir=in action=allow protocol=TCP localport=$httpPort profile=private,public; '
         'netsh advfirewall firewall add rule name="$udpRuleName" dir=in action=allow protocol=UDP localport=$udpPort profile=private,public';
+  }
+
+  /// Encodes a PowerShell script as UTF-16LE Base64 for `-EncodedCommand`,
+  /// eliminating all Windows/UAC quote-escaping issues.
+  static String encodePowerShellUtf16Base64(String script) {
+    final units = script.codeUnits;
+    final bytes = Uint8List(units.length * 2);
+    for (var i = 0; i < units.length; i++) {
+      bytes[i * 2] = units[i] & 0xFF;
+      bytes[i * 2 + 1] = (units[i] >> 8) & 0xFF;
+    }
+    return base64Encode(bytes);
   }
 
   static bool parseRulePresent(String stdoutText, String ruleName) {
@@ -76,13 +89,13 @@ class WindowsFirewallService {
   }) async {
     if (kIsWeb || !Platform.isWindows) return false;
     final cmds = buildNetshCommands(httpPort: httpPort, udpPort: udpPort);
-    final escaped = cmds.replaceAll("'", "''");
+    final encoded = encodePowerShellUtf16Base64(cmds);
     final result = await Process.run(
       'powershell',
       [
         '-NoProfile',
         '-Command',
-        "Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile -ExecutionPolicy Bypass -Command $escaped'",
+        "Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','$encoded'",
       ],
     );
     return result.exitCode == 0;
@@ -126,6 +139,17 @@ class _WindowsFirewallCardState extends State<WindowsFirewallCard> {
   Future<void> _allowAdmin() async {
     await WindowsFirewallService.runElevatedSetup(httpPort: widget.httpPort);
     await _refresh();
+    if (!mounted) return;
+    final ok = _status?.allConfigured ?? false;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Windows Firewall rules added for Private & Public networks!'
+              : 'Firewall rules not active yet (UAC cancelled or blocked).',
+        ),
+      ),
+    );
   }
 
   Future<void> _copyCommand() async {

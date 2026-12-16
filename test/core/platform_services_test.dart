@@ -7,15 +7,21 @@ import 'package:flash_beam/core/platform/windows_startup_service.dart';
 
 void main() {
   group('WindowsFirewallService', () {
-    test('generates Private & Public netsh rules for TCP and UDP ports', () {
+    test('generates Private & Public PowerShell-safe netsh rules and UTF-16LE Base64', () {
       final cmd = WindowsFirewallService.buildNetshCommands(
         httpPort: 52525,
         udpPort: 45454,
       );
+      expect(cmd, contains('*>\$null'));
+      expect(cmd, isNot(contains('>nul')));
       expect(cmd, contains('protocol=TCP localport=52525 profile=private,public'));
       expect(cmd, contains('protocol=UDP localport=45454 profile=private,public'));
       expect(cmd, contains(WindowsFirewallService.tcpRuleName));
       expect(cmd, contains(WindowsFirewallService.udpRuleName));
+      expect(
+        WindowsFirewallService.encodePowerShellUtf16Base64('abc'),
+        'YQBiAGMA',
+      );
     });
 
     test('accurately parses netsh show rule output', () {

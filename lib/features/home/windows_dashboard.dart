@@ -320,6 +320,11 @@ class _StatusHeaderBar extends StatelessWidget {
             ClipboardData(text: '${state.activeIp}:${state.boundPort}'),
           ),
         ),
+        IconButton(
+          tooltip: 'Refresh Network Adapter / IP',
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          onPressed: notifier.refreshAdapters,
+        ),
         Chip(
           avatar: Icon(
             Icons.smartphone_rounded,

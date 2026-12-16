@@ -17,6 +17,7 @@ class UdpDiscoveryBroadcaster {
     this.preferredAdapterIp,
     this.useTls = false,
     this.tlsFingerprint,
+    this.onPrimaryIpChanged,
   });
 
   final String deviceId;
@@ -26,6 +27,7 @@ class UdpDiscoveryBroadcaster {
   String? preferredAdapterIp;
   bool useTls;
   String? tlsFingerprint;
+  void Function(String ip)? onPrimaryIpChanged;
 
   RawDatagramSocket? _socket;
   Timer? _timer;
@@ -60,7 +62,10 @@ class UdpDiscoveryBroadcaster {
       final primary =
           usable.isNotEmpty ? usable.first : (candidates.isNotEmpty ? candidates.first : null);
       if (primary == null) return;
-      _lastPrimaryIp = primary.ip;
+      if (_lastPrimaryIp != primary.ip) {
+        _lastPrimaryIp = primary.ip;
+        onPrimaryIpChanged?.call(primary.ip);
+      }
 
       final payload = utf8.encode(
         jsonEncode({
